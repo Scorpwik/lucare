@@ -1,4 +1,6 @@
+import Link from "next/link";
 import {
+  agendaEntryHref,
   formatAgendaDuration,
   formatAgendaTimePrimary,
   formatAgendaTimeSecondary,
@@ -102,11 +104,19 @@ export function AgendaTimeline({ entries, daysAhead = 4 }: Props) {
           <section key={day}>
             <h3 className="silk mb-2">{dayLabel(day, today)}</h3>
             <ul className="space-y-0">
-              {items.map((ev) => (
+              {items.map((ev) => {
+                const dest = agendaEntryHref(ev);
+                return (
                 <li
                   key={`${ev.kind}-${ev.id}`}
-                  className="relative flex gap-3 py-2.5 border-b border-border last:border-0 pl-3 @md:pl-4"
+                  className="relative border-b border-border last:border-0"
                 >
+                  <Link
+                    href={dest.href}
+                    target={dest.external ? "_blank" : undefined}
+                    rel={dest.external ? "noreferrer" : undefined}
+                    className="relative flex gap-3 py-2.5 pl-3 @md:pl-4 lc-card-interactive rounded-[var(--r-sm)] hover:bg-surface/40"
+                  >
                   <span
                     className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full opacity-80"
                     style={{ background: calendarBarColor(ev) }}
@@ -122,7 +132,9 @@ export function AgendaTimeline({ entries, daysAhead = 4 }: Props) {
                         ? "Deber pendiente · revisa en Notion"
                         : ev.kind === "appointment"
                           ? "Cita médica registrada en LuCare"
-                          : "Evento de calendario"}
+                          : dest.external
+                            ? "Abrir en Google Calendar"
+                            : "Evento de calendario"}
                     </p>
                   </div>
                   <DomainChip
@@ -130,8 +142,10 @@ export function AgendaTimeline({ entries, daysAhead = 4 }: Props) {
                     domain={sourceDomain(ev)}
                     className="shrink-0 hidden @sm:inline-flex"
                   />
+                  </Link>
                 </li>
-              ))}
+              );
+              })}
             </ul>
           </section>
         );

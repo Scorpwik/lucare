@@ -75,6 +75,17 @@ export function formatAgendaTimeSecondary(entry: AgendaEntry, wide?: boolean): s
   return `${start} – ${end}`;
 }
 
+export function agendaEntryHref(entry: AgendaEntry): { href: string; external: boolean } {
+  if (entry.kind === "appointment") return { href: "/cuidado", external: false };
+  const raw = entry.raw;
+  const htmlLink =
+    raw && typeof raw === "object" && typeof (raw as { htmlLink?: unknown }).htmlLink === "string"
+      ? (raw as { htmlLink: string }).htmlLink
+      : null;
+  if (htmlLink) return { href: htmlLink, external: true };
+  return { href: "/agenda", external: false };
+}
+
 export function formatAgendaDuration(entry: AgendaEntry): string | null {
   if (isAgendaDateOnly(entry) || !entry.ends_at) return null;
   const mins = Math.round(
