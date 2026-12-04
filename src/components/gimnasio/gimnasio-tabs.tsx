@@ -489,9 +489,16 @@ export function GimnasioTabs({
                 ))}
               </select>
             </div>
-            <p className="text-sm text-muted-foreground">
-              {planExercises.length} ejercicios en plantilla
-            </p>
+            {planExercises.length > 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {planExercises.length} ejercicios en esta plantilla
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Esta plantilla no tiene ejercicios. Añádelos en la pestaña Plantillas o usa una
+                sesión libre.
+              </p>
+            )}
             {!activeSession ? (
               <div className="flex flex-wrap gap-2">
                 <LcButton
@@ -515,7 +522,7 @@ export function GimnasioTabs({
               </LcButton>
             )}
 
-            {activeSession ? (
+            {activeSession && restLeft > 0 ? (
               <>
                 <div
                   className="mx-auto mt-4 relative w-28 h-28 rounded-full border border-border shadow-[var(--shadow-2)] flex items-center justify-center bg-surface"
@@ -529,18 +536,13 @@ export function GimnasioTabs({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    disabled={restLeft <= 0}
                     onClick={() => setRestLeft(0)}
                   >
                     Saltar descanso
                   </LcButton>
                 </div>
               </>
-            ) : (
-              <p className="text-sm text-muted-foreground mt-2">
-                Inicia una sesión para usar el temporizador de descanso.
-              </p>
-            )}
+            ) : null}
 
             {activeSessionSets.length > 0 && (
               <ul className="text-xs font-mono space-y-1 border-t border-border pt-3">
