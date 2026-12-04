@@ -5,6 +5,7 @@ import { MobileTabBar } from "./mobile-tab-bar";
 import { MobileFab } from "./mobile-fab";
 import { ThemeToggle } from "./theme-toggle";
 import { LucasCompanion } from "@/components/lucas/lucas-companion";
+import { LucasErrorBoundary } from "@/components/lucas/lucas-error-boundary";
 import { useHealthConnectAutoSync } from "@/hooks/use-health-connect-auto-sync";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -24,7 +25,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <MobileTabBar />
       <MobileFab />
-      <LucasCompanion />
+      <LucasErrorBoundary>
+        <LucasCompanion />
+      </LucasErrorBoundary>
     </div>
   );
 }

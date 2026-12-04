@@ -2,7 +2,6 @@
 
 export default function GlobalError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
@@ -10,17 +9,20 @@ export default function GlobalError({
   console.error(error.digest ?? error);
   return (
     <html lang="es-EC">
-      <body className="min-h-dvh flex items-center justify-center p-4 font-sans bg-[#E8E2D8] text-[#161412]">
-        <div
-          role="alert"
-          className="max-w-md text-center space-y-4 border border-[#161412]/20 rounded-2xl p-6 bg-white/60"
-        >
-          <h1 className="text-2xl font-bold">Error crítico</h1>
-          <p className="text-sm opacity-80">LuCare tuvo un fallo grave. Recarga la aplicación.</p>
+      <body className="min-h-dvh flex items-center justify-center p-4 bg-[#E8E2D8] text-zinc-900">
+        <div className="max-w-md text-center space-y-4">
+          <p className="text-xs tracking-[0.2em] uppercase">error</p>
+          <h1 className="text-4xl font-black">Algo falló</h1>
+          <p className="text-sm text-zinc-600">
+            El layout de la app se detuvo. Reintentar recarga Hoy.
+          </p>
           <button
             type="button"
-            className="px-4 py-2 rounded-full bg-[#c51e2a] text-white font-medium"
-            onClick={() => reset()}
+            className="rounded-full bg-red-700 text-white px-4 py-2 text-sm"
+            onClick={() => {
+              // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- recarga dura tras error de layout
+              window.location.assign("/hoy");
+            }}
           >
             Reintentar
           </button>

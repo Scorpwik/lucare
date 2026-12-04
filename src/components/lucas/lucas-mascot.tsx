@@ -32,6 +32,7 @@ export function LucasMascot({ size = "md", onInteract }: Props) {
         const el = rootRef.current;
         if (!el) return;
         const rect = el.getBoundingClientRect();
+        if (rect.width < 1 || rect.height < 1) return;
         const nx = (e.clientX - rect.left) / rect.width - 0.5;
         const ny = (e.clientY - rect.top) / rect.height - 0.5;
         setPupil({

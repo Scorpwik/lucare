@@ -41,6 +41,7 @@ export function GlassCard({
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!tilt || !finePointer || reducedMotion || !ref.current) return;
       const rect = ref.current.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return;
       const lx = ((e.clientX - rect.left) / rect.width) * 100;
       const ly = ((e.clientY - rect.top) / rect.height) * 100;
       ref.current.style.setProperty("--lx", `${lx}%`);
@@ -63,7 +64,7 @@ export function GlassCard({
     <div
       ref={ref}
       className={cn(
-        "glass-panel glass-shine h-full",
+        "glass-panel glass-shine",
         raised && "glass-panel-raised",
         gradientBorder && "lc-gradient-border",
         interactive && "lc-card-interactive",
