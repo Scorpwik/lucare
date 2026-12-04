@@ -54,15 +54,6 @@ export function AsistenteChat({
   const endRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    if (!busy) return;
-    const t = window.setTimeout(() => setShowTyping(true), 400);
-    return () => {
-      window.clearTimeout(t);
-      setShowTyping(false);
-    };
-  }, [busy]);
-
-  React.useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
 
@@ -83,6 +74,7 @@ export function AsistenteChat({
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setBusy(true);
+    setShowTyping(true);
     onBusyChange?.(true);
     try {
       const res = await fetch("/api/ai/chat", {
@@ -116,6 +108,7 @@ export function AsistenteChat({
       toast.error(friendlyError(e, "Sin conexión. Revisa tu internet."));
     } finally {
       setBusy(false);
+      setShowTyping(false);
       onBusyChange?.(false);
     }
   }, [busy, messages, onBusyChange]);
