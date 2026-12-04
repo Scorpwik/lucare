@@ -138,16 +138,27 @@ export function GimnasioTabs({
   }, [now]);
   const todayTpl =
     templates.find((t) => t.weekday === weekday) ?? templates[0];
-  const planTplId =
-    sessionPlanTplId || todayTpl?.id || templates[0]?.id || "";
+  const boundTemplate =
+    activeSession &&
+    typeof activeSession.template_id === "string" &&
+    activeSession.template_id.trim()
+      ? (templates.find((t) => t.id === activeSession.template_id) ?? null)
+      : null;
+  const sessionIsFree = Boolean(activeSession && !boundTemplate);
+  const planTplId = sessionIsFree
+    ? ""
+    : boundTemplate?.id || sessionPlanTplId || todayTpl?.id || templates[0]?.id || "";
   const planExercises = exercises
     .filter((e) => e.template_id === planTplId)
     .sort((a, b) => a.sort_order - b.sort_order);
+  const loggableExercises = sessionIsFree
+    ? [...exercises].sort((a, b) => a.name.localeCompare(b.name, "es"))
+    : planExercises;
 
   const effectiveExerciseId =
-    planExercises.some((e) => e.id === selectedExercise)
+    loggableExercises.some((e) => e.id === selectedExercise)
       ? selectedExercise
-      : (planExercises[0]?.id ?? "");
+      : (loggableExercises[0]?.id ?? "");
 
   React.useEffect(() => {
     if (restLeft <= 0) return;
@@ -469,9 +480,9 @@ export function GimnasioTabs({
         <div className="grid gap-4 lg:grid-cols-2">
           <GlassCard className="p-4 space-y-3">
             <p className="silk">sesión en vivo</p>
-            {activeSession && !activeSession.template_id ? (
+            {sessionIsFree ? (
               <p className="text-sm text-muted-foreground border border-dashed border-border rounded-xl px-3 py-2">
-                Sesión libre. Registra series o finaliza cuando termines.
+                Esta sesión no usa una plantilla. Registra series a la derecha.
               </p>
             ) : activeSession && planExercises.length === 0 ? (
               <p className="text-sm text-muted-foreground border border-dashed border-border rounded-xl px-3 py-2">
@@ -485,19 +496,15 @@ export function GimnasioTabs({
               <p className="text-xs font-mono text-muted-foreground -mt-2">transcurridos</p>
             ) : null}
             <div className="space-y-1">
-              <Label>
-                {activeSession && !activeSession.template_id ? "Sesión libre" : "Rutina"}
-              </Label>
-              {activeSession && !activeSession.template_id ? (
-                <p className="text-sm text-muted-foreground">Sin rutina asignada.</p>
-              ) : (
+              <Label>{sessionIsFree ? "Sesión libre" : "Rutina"}</Label>
+              {sessionIsFree ? null : (
                 <select
                   className="w-full h-10 rounded-md border border-border bg-surface px-3 text-sm"
-                  value={activeSession ? (activeSession.template_id ?? "") : planTplId}
+                  value={boundTemplate?.id || planTplId}
                   onChange={(e) => setSessionPlanTplId(e.target.value)}
                   disabled={!!activeSession}
                 >
-                  <option value="">Elegir rutina</option>
+                  <option value="">Elegir plantilla</option>
                   {templates.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
@@ -515,7 +522,7 @@ export function GimnasioTabs({
               <p className="text-sm text-muted-foreground">
                 Esta rutina no tiene ejercicios. Añádelos en Plantillas o usa una sesión libre.
               </p>
-            ) : activeSession?.template_id && planExercises.length > 0 ? (
+            ) : boundTemplate && planExercises.length > 0 ? (
               <p className="text-sm text-muted-foreground">
                 {planExercises.length} ejercicios en esta rutina
               </p>
@@ -589,10 +596,12 @@ export function GimnasioTabs({
                 value={effectiveExerciseId}
                 onChange={(e) => setSelectedExercise(e.target.value)}
               >
-                {planExercises.length === 0 ? (
-                  <option value="">Sin ejercicios en plantilla</option>
+                {loggableExercises.length === 0 ? (
+                  <option value="">
+                    {sessionIsFree ? "Sin ejercicios para registrar" : "Sin ejercicios"}
+                  </option>
                 ) : (
-                  planExercises.map((ex) => (
+                  loggableExercises.map((ex) => (
                     <option key={ex.id} value={ex.id}>
                       {ex.name}
                     </option>
