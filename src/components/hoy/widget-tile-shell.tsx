@@ -22,6 +22,7 @@ export function WidgetTileShell({ widgetKey, personalize, toolbar, children }: P
       className={cn(
         "relative group min-h-0",
         navigable && "cursor-pointer",
+        personalize && "[&_.glass-panel]:pt-[3.35rem]",
       )}
       role={navigable ? "link" : undefined}
       tabIndex={navigable ? 0 : undefined}
@@ -41,8 +42,10 @@ export function WidgetTileShell({ widgetKey, personalize, toolbar, children }: P
       }}
     >
       {personalize ? (
-        <div className="relative z-20 flex flex-wrap items-center justify-end gap-1 mb-1 px-1 py-1 rounded-[var(--pill)] bg-surface/80 border border-border">
-          {toolbar}
+        <div className="absolute top-2.5 right-2.5 left-2.5 z-20 flex flex-wrap items-center justify-end gap-1 pointer-events-none">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-0.5 rounded-[var(--pill)] bg-surface/90 border border-border/70 px-1 py-0.5 shadow-[var(--shadow-1)]">
+            {toolbar}
+          </div>
         </div>
       ) : null}
       <div className="relative z-[1] min-h-0 [&_button]:relative [&_button]:z-[2] [&_a]:relative [&_a]:z-[2] [&_input]:relative [&_input]:z-[2] [&_label]:relative [&_select]:relative [&_textarea]:relative">
