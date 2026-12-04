@@ -5,7 +5,8 @@ import { checkRateLimit } from "@/lib/ai/rate-limit";
 import { buildWellnessSnapshot } from "@/lib/ai/snapshot";
 import { getServerDemoState } from "@/lib/demo-store";
 import { runWithAiFallback } from "@/lib/ai/resolve-model";
-import { aiConfigured, isDemoMode } from "@/lib/env";
+import { aiConfigured, isDemoMode, TIMEZONE } from "@/lib/env";
+import { dateInGuayaquil } from "@/lib/reminders";
 import { createClient } from "@/lib/supabase/server";
 
 async function chatRateKey(): Promise<string> {
@@ -66,11 +67,17 @@ export async function POST(req: Request) {
       })
       .join("\n");
 
+    const todayEc = dateInGuayaquil();
+    const weekdayRef = new Intl.DateTimeFormat("es-EC", {
+      timeZone: TIMEZONE,
+      weekday: "long",
+    }).format(new Date());
+
     try {
       const { text } = await runWithAiFallback("chat", (ai) =>
         generateText({
           ...ai,
-        system: `${CHAT_SYSTEM_PROMPT}\n\nContexto wellness (JSON):\n${JSON.stringify(snapshot)}`,
+        system: `${CHAT_SYSTEM_PROMPT}\n\nFecha de referencia (${TIMEZONE}): ${weekdayRef}, ${todayEc}. Usa exactamente este día al hablar de «hoy».\n\nContexto wellness (JSON):\n${JSON.stringify(snapshot)}`,
         prompt: conversation || question,
           maxOutputTokens: 600,
           temperature: 0.5,

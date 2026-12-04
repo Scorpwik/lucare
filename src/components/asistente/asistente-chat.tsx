@@ -50,7 +50,17 @@ export function AsistenteChat({
   ]);
   const [input, setInput] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const [showTyping, setShowTyping] = React.useState(false);
   const endRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!busy) return;
+    const t = window.setTimeout(() => setShowTyping(true), 400);
+    return () => {
+      window.clearTimeout(t);
+      setShowTyping(false);
+    };
+  }, [busy]);
 
   React.useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -143,6 +153,14 @@ export function AsistenteChat({
             </div>
           </div>
         ))}
+        {showTyping ? (
+          <div className="flex justify-start">
+            <div className={`${BUBBLE_BASE} mr-2 border border-dashed border-border bg-surface/80`}>
+              <p className="font-mono text-[10px] text-muted-foreground mb-1">LuCare</p>
+              <p className="text-sm text-muted-foreground animate-pulse">Escribiendo…</p>
+            </div>
+          </div>
+        ) : null}
         <div ref={endRef} />
       </div>
       {suggestions.length > 0 ? (
