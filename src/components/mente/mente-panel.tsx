@@ -176,8 +176,8 @@ export function MentePanel({ initialMoods, initialJournal }: Props) {
   React.useEffect(() => () => stopBreathing(), [stopBreathing]);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-12">
-      <GlassCard className="p-4 space-y-4 xl:col-span-8">
+    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-12 items-start">
+      <GlassCard className="p-4 space-y-3 h-fit xl:col-span-8">
         <p className="silk">check-in de ánimo</p>
         <p className="font-dot font-black text-4xl">
           {todayMood ? MOOD_LABELS[todayMood.mood - 1] : "Sin registro hoy"}
@@ -226,7 +226,7 @@ export function MentePanel({ initialMoods, initialJournal }: Props) {
       </GlassCard>
 
       <div className="space-y-4 xl:col-span-4">
-        <GlassCard className="p-4 space-y-3">
+        <GlassCard className="p-4 space-y-3 h-fit">
           <p className="silk">respiración 4-4-4</p>
           <div className="flex items-center justify-center gap-3 text-xs font-mono text-muted-foreground">
             <Label>Rondas</Label>
@@ -243,7 +243,7 @@ export function MentePanel({ initialMoods, initialJournal }: Props) {
               <span className="text-foreground">Quedan {roundsLeft}</span>
             )}
           </div>
-          <p className="font-dot font-black text-5xl tabular-nums text-center">{breathCount}</p>
+          <p className="font-dot font-black text-4xl tabular-nums text-center">{breathCount}</p>
           <p className="text-sm text-center text-muted-foreground">{PHASE_LABELS[breathPhase]}</p>
           <div className="flex gap-2">
             <LcButton
