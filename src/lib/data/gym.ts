@@ -75,6 +75,11 @@ export async function fetchWorkoutExercises(
   return (data ?? []) as WorkoutExercise[];
 }
 
+export async function fetchActiveWorkoutSession(): Promise<WorkoutSession | null> {
+  const sessions = await fetchWorkoutSessions(8);
+  return sessions.find((s) => !s.ended_at) ?? null;
+}
+
 export async function fetchWorkoutSessions(limit = 14): Promise<WorkoutSession[]> {
   if (isDemoMode()) {
     return getServerDemoState().workoutSessions

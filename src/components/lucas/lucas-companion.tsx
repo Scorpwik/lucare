@@ -176,11 +176,35 @@ export function LucasCompanion() {
 function LucasTipRotator({ pathname }: { pathname: string }) {
   const [dismissed, setDismissed] = React.useState(false);
   const [tipIndex, setTipIndex] = React.useState(0);
-  const gymSessionActive = Boolean(clientGetActiveSession());
-  const tips = React.useMemo(
-    () => tipsForPath(pathname, new Date(), { gymSessionActive }),
-    [pathname, gymSessionActive],
+  const [gymSessionActive, setGymSessionActive] = React.useState(() =>
+    Boolean(clientGetActiveSession()),
   );
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/gym/sessions")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { active?: unknown } | null) => {
+        if (cancelled || !data) return;
+        setGymSessionActive(Boolean(data.active) || Boolean(clientGetActiveSession()));
+      })
+      .catch(() => {
+        if (!cancelled) setGymSessionActive(Boolean(clientGetActiveSession()));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  const tips = React.useMemo(() => {
+    const raw = tipsForPath(pathname, new Date(), { gymSessionActive });
+    const seen = new Set<string>();
+    return raw.filter((t) => {
+      if (seen.has(t.text)) return false;
+      seen.add(t.text);
+      return true;
+    });
+  }, [pathname, gymSessionActive]);
   const tip = tips[tipIndex % tips.length];
 
   const advance = React.useCallback(() => {
