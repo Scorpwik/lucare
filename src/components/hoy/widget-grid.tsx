@@ -7,16 +7,19 @@ import {
   KeyboardSensor,
   PointerSensor,
   closestCorners,
+  pointerWithin,
+  rectIntersection,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
 import {
   SortableContext,
   arrayMove,
   rectSortingStrategy,
-  sortableKeyboardCoordinates,
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -51,6 +54,34 @@ type Props = {
   personalize: boolean;
 };
 
+const KEYBOARD_STEP = 28;
+
+const compactKeyboardCoordinates: KeyboardCoordinateGetter = (
+  event,
+  { currentCoordinates },
+) => {
+  switch (event.code) {
+    case "ArrowRight":
+      return { ...currentCoordinates, x: currentCoordinates.x + KEYBOARD_STEP };
+    case "ArrowLeft":
+      return { ...currentCoordinates, x: currentCoordinates.x - KEYBOARD_STEP };
+    case "ArrowDown":
+      return { ...currentCoordinates, y: currentCoordinates.y + KEYBOARD_STEP };
+    case "ArrowUp":
+      return { ...currentCoordinates, y: currentCoordinates.y - KEYBOARD_STEP };
+    default:
+      return undefined;
+  }
+};
+
+const pointerFirstCollision: CollisionDetection = (args) => {
+  const pointerHits = pointerWithin(args);
+  if (pointerHits.length > 0) return pointerHits;
+  const intersections = rectIntersection(args);
+  if (intersections.length > 0) return intersections;
+  return closestCorners(args);
+};
+
 function normalizeWidget(w: DashboardWidget): DashboardWidget {
   return {
     ...w,
@@ -74,12 +105,12 @@ function SortableTile({
 }) {
   const id = widget.widget_key;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id, disabled: !personalize });
+    useSortable({ id, disabled: !personalize, animateLayoutChanges: () => false });
 
   const height = resolvedWidgetHeight(widget);
 
   const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition,
     opacity: isDragging ? 0.35 : 1,
   };
@@ -200,6 +231,7 @@ function WidgetGridBody({
   childrenMap,
   sensors,
   activeKey,
+  overlayWidth,
   onDragStart,
   onDragEnd,
   onRemove,
@@ -213,6 +245,7 @@ function WidgetGridBody({
   childrenMap: Record<WidgetKey, React.ReactNode>;
   sensors: ReturnType<typeof useSensors>;
   activeKey: WidgetKey | null;
+  overlayWidth: number | null;
   onDragStart: (event: DragStartEvent) => void;
   onDragEnd: (event: DragEndEvent) => void;
   onRemove: (key: WidgetKey) => void;
@@ -253,17 +286,20 @@ function WidgetGridBody({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={pointerFirstCollision}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >
       <SortableContext items={orderedKeys} strategy={rectSortingStrategy}>
         {grid}
       </SortableContext>
-      <DragOverlay dropAnimation={null}>
+      <DragOverlay dropAnimation={null} adjustScale={false}>
         {activeWidget ? (
-          <div className={`${widgetLayoutClasses(activeWidget)} opacity-90 shadow-lg pointer-events-none`}>
-            <div className="rounded-[var(--r)] border border-border bg-surface/95 p-3 max-h-40 overflow-hidden">
+          <div
+            className="pointer-events-none opacity-95 shadow-lg overflow-hidden rounded-[var(--r)] border border-border bg-surface"
+            style={{ width: overlayWidth ?? 280, maxWidth: "min(36rem, calc(100vw - 1.5rem))" }}
+          >
+            <div className="max-h-36 overflow-hidden p-3 scale-95 origin-top-left">
               {childrenMap[activeWidget.widget_key]}
             </div>
           </div>
@@ -283,6 +319,7 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [activeKey, setActiveKey] = React.useState<WidgetKey | null>(null);
+  const [overlayWidth, setOverlayWidth] = React.useState<number | null>(null);
 
   const reload = React.useCallback(async () => {
     if (demo) {
@@ -314,7 +351,7 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
+      coordinateGetter: compactKeyboardCoordinates,
     }),
   );
 
@@ -331,10 +368,13 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
 
   const onDragStart = (event: DragStartEvent) => {
     setActiveKey(event.active.id as WidgetKey);
+    const measured = event.active.rect.current.initial?.width;
+    setOverlayWidth(typeof measured === "number" ? measured : 280);
   };
 
   const onDragEnd = (event: DragEndEvent) => {
     setActiveKey(null);
+    setOverlayWidth(null);
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldIndex = orderedKeys.indexOf(active.id as WidgetKey);
@@ -381,20 +421,20 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
   };
 
   const resizeWidget = (key: WidgetKey, patch: { col_span?: number; row_span?: number }) => {
+    setWidgets((prev) =>
+      prev.map((w) =>
+        w.widget_key === key
+          ? { ...w, ...patch, updated_at: new Date().toISOString() }
+          : w,
+      ),
+    );
     setSaving(true);
     void clientUpdateWidgetLayout(key, patch)
       .then(() => {
-        if (demo) {
-          setWidgets(clientGetWidgets().map(normalizeWidget));
-        } else {
-          setWidgets((prev) =>
-            prev.map((w) =>
-              w.widget_key === key
-                ? { ...w, ...patch, updated_at: new Date().toISOString() }
-                : w,
-            ),
-          );
-        }
+        if (demo) setWidgets(clientGetWidgets().map(normalizeWidget));
+      })
+      .catch(() => {
+        /* toast ya emitido; el tamaño local se mantiene si la columna aún no existe */
       })
       .finally(() => setSaving(false));
   };
@@ -442,6 +482,7 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
           childrenMap={childrenMap}
           sensors={sensors}
           activeKey={activeKey}
+          overlayWidth={overlayWidth}
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}
           onRemove={removeFromPanel}

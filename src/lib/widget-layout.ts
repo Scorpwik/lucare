@@ -4,38 +4,50 @@ import type { DashboardWidget, WidgetKey } from "@/lib/types";
 export type WidgetWidth = 1 | 2 | 3;
 export type WidgetHeight = 1 | 2;
 
+/** Panel inicial (orden). El resto se añade desde el catálogo. */
+export const DEFAULT_PANEL_WIDGET_KEYS: WidgetKey[] = [
+  "saludo",
+  "agenda",
+  "ia_insight",
+  "bloqueador",
+  "pastillas",
+  "citas",
+  "rutina_am",
+  "tareas",
+];
+
 export const DEFAULT_WIDGET_WIDTH: Record<WidgetKey, WidgetWidth> = {
   saludo: 3,
+  agenda: 2,
   ia_insight: 2,
   bloqueador: 1,
-  rutina_am: 1,
   pastillas: 1,
   citas: 1,
-  gimnasio: 1,
-  cuerpo_resumen: 1,
-  sueno: 1,
-  habitos_racha: 2,
-  animo: 2,
-  cuidado_personal: 2,
-  agenda: 2,
+  rutina_am: 1,
   tareas: 2,
-};
-
-export const DEFAULT_WIDGET_HEIGHT: Record<WidgetKey, WidgetHeight> = {
-  saludo: 1,
-  ia_insight: 1,
-  bloqueador: 1,
-  rutina_am: 1,
-  pastillas: 1,
-  citas: 1,
   gimnasio: 1,
   cuerpo_resumen: 1,
   sueno: 1,
   habitos_racha: 1,
   animo: 1,
   cuidado_personal: 1,
-  agenda: 2,
-  tareas: 2,
+};
+
+export const DEFAULT_WIDGET_HEIGHT: Record<WidgetKey, WidgetHeight> = {
+  saludo: 1,
+  agenda: 1,
+  ia_insight: 1,
+  bloqueador: 1,
+  pastillas: 1,
+  citas: 1,
+  rutina_am: 1,
+  tareas: 1,
+  gimnasio: 1,
+  cuerpo_resumen: 1,
+  sueno: 1,
+  habitos_racha: 1,
+  animo: 1,
+  cuidado_personal: 1,
 };
 
 export function resolvedWidgetWidth(w: Pick<DashboardWidget, "widget_key" | "col_span">): WidgetWidth {
@@ -60,9 +72,9 @@ export function widgetLayoutClasses(w: DashboardWidget): string {
   const width = resolvedWidgetWidth(w);
   const height = resolvedWidgetHeight(w);
   return [
-    "min-w-0 self-start",
+    "min-w-0 w-full self-start h-auto",
     WIDTH_CLASS[width],
-    height === 2 ? "xl:row-span-2" : "",
+    height === 2 ? "min-h-[16rem]" : "",
   ]
     .filter(Boolean)
     .join(" ");

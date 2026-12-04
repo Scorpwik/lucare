@@ -73,18 +73,12 @@ function nowIso(): string {
 function defaultWidgets(): DashboardWidget[] {
   const keys: WidgetKey[] = [
     "saludo",
+    "agenda",
     "ia_insight",
     "bloqueador",
-    "rutina_am",
     "pastillas",
     "citas",
-    "gimnasio",
-    "cuerpo_resumen",
-    "sueno",
-    "habitos_racha",
-    "animo",
-    "cuidado_personal",
-    "agenda",
+    "rutina_am",
     "tareas",
   ];
   const t = nowIso();

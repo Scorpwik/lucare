@@ -96,7 +96,7 @@ export function WidgetCatalogPanel({ widgets, onAdded, onRemoved, saving, setSav
       {(missing.length > 0 || hidden.length > 0) && (
         <p className="text-xs text-muted-foreground">
           {missing.length > 0
-            ? `${missing.length} widget${missing.length === 1 ? "" : "s"} sin añadir — pulsa Añadir. `
+            ? `${missing.length} ${missing.length === 1 ? "tarjeta aún no está" : "tarjetas aún no están"} en el panel — pulsa Añadir. `
             : ""}
           {hidden.length > 0
             ? `${hidden.length} oculto${hidden.length === 1 ? "" : "s"} — pulsa Mostrar en el catálogo.`
