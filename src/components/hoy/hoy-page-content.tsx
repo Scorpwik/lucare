@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Suspense } from "react";
 import { HoyDashboard } from "@/components/hoy/hoy-dashboard";
 import { SaludoWidget } from "@/components/hoy/widgets/saludo-widget";
@@ -15,8 +16,13 @@ import { HabitosRachaWidget } from "@/components/hoy/widgets/habitos-racha-widge
 import { AnimoWidget } from "@/components/hoy/widgets/animo-widget";
 import { CuidadoPersonalWidget } from "@/components/hoy/widgets/cuidado-personal-widget";
 import { IaInsightWidget } from "@/components/hoy/widgets/ia-insight-widget";
+import { WidgetErrorBoundary } from "@/components/hoy/widget-error-boundary";
 import { fetchDashboardWidgets } from "@/lib/data/dashboard";
 import type { WidgetKey } from "@/lib/types";
+
+function wrapWidget(name: string, node: React.ReactNode) {
+  return <WidgetErrorBoundary name={name}>{node}</WidgetErrorBoundary>;
+}
 
 export async function HoyPageContent() {
   const initialWidgets = await fetchDashboardWidgets();
@@ -32,7 +38,7 @@ export async function HoyPageContent() {
         <IaInsightWidget />
       </Suspense>
     ),
-    bloqueador: <BloqueadorWidget />,
+    bloqueador: wrapWidget("Bloqueador", <BloqueadorWidget />),
     rutina_am: (
       <Suspense fallback={<LoadingState />}>
         <RutinaAmWidget />
@@ -83,7 +89,7 @@ export async function HoyPageContent() {
         <AgendaWidget />
       </Suspense>
     ),
-    tareas: <TareasWidget />,
+    tareas: wrapWidget("Tareas", <TareasWidget />),
   };
 
   return <HoyDashboard childrenMap={childrenMap} initialWidgets={initialWidgets} />;
