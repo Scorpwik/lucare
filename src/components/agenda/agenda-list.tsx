@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { AgendaEntry } from "@/lib/types";
 import {
   formatAgendaDuration,
@@ -29,12 +30,13 @@ export function AgendaList({ entries, compact, wide }: Props) {
         const duration = wide ? formatAgendaDuration(ev) : null;
         const secondary = formatAgendaTimeSecondary(ev, wide);
         return (
-          <li
-            key={`${ev.kind}-${ev.id}`}
-            className={`flex gap-3 items-start py-2.5 border-b border-border text-sm lc-card-interactive rounded-[var(--r-sm)] px-1 -mx-1 hover:bg-surface/40 ${
-              compact ? "gap-2" : ""
-            }`}
-          >
+          <li key={`${ev.kind}-${ev.id}`}>
+            <Link
+              href="/agenda"
+              className={`flex gap-3 items-start py-2.5 border-b border-border text-sm lc-card-interactive rounded-[var(--r-sm)] px-1 -mx-1 hover:bg-surface/40 ${
+                compact ? "gap-2" : ""
+              }`}
+            >
             <div
               className={`font-mono text-xs text-muted-foreground tabular-nums shrink-0 leading-snug ${
                 compact ? "w-[4.5rem]" : wide ? "w-[7.5rem]" : "w-[5.5rem]"
@@ -63,6 +65,7 @@ export function AgendaList({ entries, compact, wide }: Props) {
                     : undefined
               }
             />
+            </Link>
           </li>
         );
       })}

@@ -7,6 +7,11 @@ type GoogleRawStart = { date?: string; dateTime?: string };
 export function isAgendaAllDay(entry: AgendaEntry): boolean {
   if (entry.kind === "notion_task") return false;
   if (entry.all_day) return true;
+  if (entry.ends_at) {
+    const mins =
+      (new Date(entry.ends_at).getTime() - new Date(entry.starts_at).getTime()) / 60_000;
+    if (mins >= 36 * 60) return true;
+  }
   const raw = entry.raw;
   if (!raw || typeof raw !== "object") return false;
   const start = (raw as { start?: GoogleRawStart }).start;
