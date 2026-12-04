@@ -98,6 +98,28 @@ export async function upsertRoutine(
   return data as SkincareRoutine;
 }
 
+export async function deleteSkincareRoutine(id: string): Promise<void> {
+  if (isDemoMode()) {
+    const state = getServerDemoState();
+    state.routines = state.routines.filter((r) => r.id !== id);
+    state.steps = state.steps.filter((s) => s.routine_id !== id);
+    return;
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("No autenticado");
+
+  const { error } = await supabase
+    .from("skincare_routines")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw error;
+}
+
 export async function upsertStep(
   id: string | null,
   input: StepInput,

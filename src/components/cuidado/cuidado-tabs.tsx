@@ -17,7 +17,15 @@ import {
   clientUpsertAppointment,
   clientUpsertMedication,
 } from "@/lib/data/medications-client";
-import { clientUpsertRoutine } from "@/lib/data/skincare-client";
+import {
+  clientDeleteRoutine,
+  clientUpsertRoutine,
+} from "@/lib/data/skincare-client";
+import {
+  clearSpanishFieldValidity,
+  onSpanishRequiredInvalid,
+} from "@/lib/spanish-field-validation";
+import { EmptyState } from "@/components/lucare/empty-state";
 import { getDemoState } from "@/lib/demo-store";
 import { isDemoModeClient } from "@/lib/env";
 import { useRouter } from "next/navigation";
@@ -42,7 +50,10 @@ export function CuidadoTabs({
     "rutinas",
   );
   const [routines, setRoutines] = React.useState(initialRoutines);
-  const [steps] = React.useState(initialSteps);
+  const [steps, setSteps] = React.useState(initialSteps);
+  const [editRoutineId, setEditRoutineId] = React.useState<string | null>(null);
+  const [routineBusy, setRoutineBusy] = React.useState(false);
+
   const [meds, setMeds] = React.useState(initialMeds);
   const [appts, setAppts] = React.useState(initialAppts);
   const [editApptId, setEditApptId] = React.useState<string | null>(null);
@@ -82,11 +93,8 @@ export function CuidadoTabs({
     { id: "citas" as const, label: "Citas" },
   ];
 
-  const saveRoutine = (e: React.FormEvent) => {
-    e.preventDefault();
-    clientUpsertRoutine(null, routineForm);
-    setRoutines(getDemoState().routines);
-    toast.success("Rutina guardada");
+  const resetRoutineForm = () => {
+    setEditRoutineId(null);
     setRoutineForm({
       name: "",
       period: "am",
@@ -95,6 +103,69 @@ export function CuidadoTabs({
       reminder_end_time: "09:00",
       reminder_interval_minutes: 30,
     });
+  };
+
+  const saveRoutine = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRoutineBusy(true);
+    try {
+      const saved = await clientUpsertRoutine(editRoutineId, routineForm);
+      if (!saved && !isDemoModeClient()) {
+        toast.error("No se pudo guardar la rutina");
+        return;
+      }
+      if (isDemoModeClient()) {
+        setRoutines(getDemoState().routines);
+      } else if (saved) {
+        setRoutines((prev) => {
+          const next = editRoutineId
+            ? prev.map((r) => (r.id === saved.id ? saved : r))
+            : [...prev, saved];
+          return [...next].sort((a, b) => a.sort_order - b.sort_order);
+        });
+        router.refresh();
+      }
+      toast.success(editRoutineId ? "Rutina actualizada" : "Rutina guardada");
+      resetRoutineForm();
+    } finally {
+      setRoutineBusy(false);
+    }
+  };
+
+  const startEditRoutine = (r: SkincareRoutine) => {
+    setEditRoutineId(r.id);
+    setRoutineForm({
+      name: r.name,
+      period: r.period,
+      reminder_enabled: r.reminder_enabled,
+      reminder_start_time: r.reminder_start_time?.slice(0, 5) ?? "07:00",
+      reminder_end_time: r.reminder_end_time?.slice(0, 5) ?? "09:00",
+      reminder_interval_minutes: r.reminder_interval_minutes ?? 30,
+    });
+  };
+
+  const removeRoutine = async (id: string) => {
+    if (!confirmDelete("¿Eliminar esta rutina y sus pasos asociados?")) return;
+    setRoutineBusy(true);
+    try {
+      const ok = await clientDeleteRoutine(id);
+      if (!ok) {
+        toast.error("No se pudo eliminar la rutina");
+        return;
+      }
+      if (isDemoModeClient()) {
+        setRoutines(getDemoState().routines);
+        setSteps(getDemoState().steps);
+      } else {
+        setRoutines((prev) => prev.filter((r) => r.id !== id));
+        setSteps((prev) => prev.filter((s) => s.routine_id !== id));
+        router.refresh();
+      }
+      if (editRoutineId === id) resetRoutineForm();
+      toast.success("Rutina eliminada");
+    } finally {
+      setRoutineBusy(false);
+    }
   };
 
   const resetApptForm = () => {
@@ -219,10 +290,26 @@ export function CuidadoTabs({
         <div className="grid gap-4 lg:grid-cols-2">
           <GlassCard className="p-4 space-y-3">
             <p className="silk">tus rutinas</p>
+            {routines.length === 0 ? (
+              <EmptyState
+                title="Sin rutinas"
+                description="Crea una rutina de mañana, noche o personalizada."
+              />
+            ) : (
             <ul className="space-y-2 text-sm">
               {routines.map((r) => (
                 <li key={r.id} className="border-b border-border pb-2">
+                  <div className="flex justify-between gap-2 items-start">
                   <p className="font-medium">{r.name}</p>
+                  <div className="flex gap-1 shrink-0">
+                    <LcButton type="button" variant="ghost" size="sm" disabled={routineBusy} onClick={() => startEditRoutine(r)}>
+                      Editar
+                    </LcButton>
+                    <LcButton type="button" variant="ghost" size="sm" disabled={routineBusy} onClick={() => void removeRoutine(r.id)}>
+                      Eliminar
+                    </LcButton>
+                  </div>
+                  </div>
                   <p className="font-mono text-xs text-muted-foreground uppercase">
                     {r.period}
                     {r.reminder_enabled &&
@@ -238,19 +325,22 @@ export function CuidadoTabs({
                 </li>
               ))}
             </ul>
+            )}
           </GlassCard>
           <GlassCard className="p-4">
-            <p className="silk mb-3">nueva rutina</p>
-            <form className="space-y-3" onSubmit={saveRoutine}>
+            <p className="silk mb-3">{editRoutineId ? "editar rutina" : "nueva rutina"}</p>
+            <form className="space-y-3" onSubmit={(e) => void saveRoutine(e)}>
               <div>
                 <Label htmlFor="r-name">Nombre</Label>
                 <Input
                   id="r-name"
                   required
                   value={routineForm.name}
-                  onChange={(e) =>
-                    setRoutineForm((f) => ({ ...f, name: e.target.value }))
-                  }
+                  onInvalid={onSpanishRequiredInvalid}
+                  onChange={(e) => {
+                    clearSpanishFieldValidity(e);
+                    setRoutineForm((f) => ({ ...f, name: e.target.value }));
+                  }}
                 />
               </div>
               <div>
@@ -285,9 +375,16 @@ export function CuidadoTabs({
                   setRoutineForm((f) => ({ ...f, reminder_interval_minutes: v }))
                 }
               />
-              <LcButton type="submit" variant="pri" className="w-full">
-                Guardar rutina
-              </LcButton>
+              <div className="flex gap-2">
+                <LcButton type="submit" variant="pri" className="flex-1" disabled={routineBusy}>
+                  {editRoutineId ? "Actualizar rutina" : "Guardar rutina"}
+                </LcButton>
+                {editRoutineId ? (
+                  <LcButton type="button" variant="ghost" onClick={resetRoutineForm}>
+                    Cancelar
+                  </LcButton>
+                ) : null}
+              </div>
             </form>
           </GlassCard>
         </div>
