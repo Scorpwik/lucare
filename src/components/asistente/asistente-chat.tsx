@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { ChatMarkdown } from "@/components/asistente/chat-markdown";
 import { AI_MEDICAL_DISCLAIMER } from "@/lib/ai/prompts";
 import { GlassCard } from "@/components/lucare/glass-card";
@@ -52,29 +53,37 @@ export function AsistenteChat({
   const [busy, setBusy] = React.useState(false);
   const [showTyping, setShowTyping] = React.useState(false);
   const endRef = React.useRef<HTMLDivElement>(null);
+  const busyRef = React.useRef(false);
+  const messagesRef = React.useRef(messages);
+  React.useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   React.useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages]);
+  }, [messages, showTyping]);
 
   const sendText = React.useCallback(async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || busy) return;
+    if (!trimmed || busyRef.current) return;
+    busyRef.current = true;
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: "user",
       content: trimmed,
     };
-    const uiMessages = [...messages.filter((m) => m.id !== "welcome"), userMsg].map((m) => ({
+    const uiMessages = [...messagesRef.current.filter((m) => m.id !== "welcome"), userMsg].map((m) => ({
       id: m.id,
       role: m.role,
       parts: [{ type: "text" as const, text: m.content }],
     }));
 
-    setMessages((prev) => [...prev, userMsg]);
-    setInput("");
-    setBusy(true);
-    setShowTyping(true);
+    flushSync(() => {
+      setMessages((prev) => [...prev, userMsg]);
+      setInput("");
+      setBusy(true);
+      setShowTyping(true);
+    });
     onBusyChange?.(true);
     try {
       const res = await fetch("/api/ai/chat", {
@@ -107,13 +116,14 @@ export function AsistenteChat({
     } catch (e) {
       toast.error(friendlyError(e, "Sin conexión. Revisa tu internet."));
     } finally {
+      busyRef.current = false;
       setBusy(false);
       setShowTyping(false);
       onBusyChange?.(false);
     }
-  }, [busy, messages, onBusyChange]);
+  }, [onBusyChange]);
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     onReady?.(sendText);
   }, [onReady, sendText]);
 
