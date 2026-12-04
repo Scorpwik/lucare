@@ -2,23 +2,31 @@ import { getServerDemoState } from "@/lib/demo-store";
 import { isDemoMode } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
-function capitalizeWord(word: string): string {
-  if (!word) return word;
-  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+function compactToken(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9áéíóúñ]/g, "");
 }
 
-function nameFromEmail(email: string | undefined): string | null {
-  if (!email) return null;
-  const local = email.split("@")[0] ?? "";
-  const part = local.split(/[._-]/).filter(Boolean)[0] ?? "";
-  if (!part || part.length > 16 || /\d{2,}/.test(part)) return null;
-  return capitalizeWord(part);
+function looksLikeHandle(value: string, emailLocal: string): boolean {
+  const v = value.trim();
+  if (!v) return true;
+  if (v.includes("@")) return true;
+  const compact = compactToken(v);
+  const emailCompact = compactToken(emailLocal);
+  if (emailCompact && compact === emailCompact) return true;
+  const noSpace = !/\s/.test(v);
+  if (noSpace && /\d/.test(v)) return true;
+  if (noSpace && v.length >= 12 && v === v.toLowerCase()) return true;
+  return false;
 }
 
-function nameFromMetadata(metadata: Record<string, unknown> | undefined): string | null {
+function nameFromMetadata(metadata: Record<string, unknown> | undefined, emailLocal: string): string | null {
   if (!metadata) return null;
-  const full = metadata.full_name ?? metadata.name;
-  if (typeof full === "string" && full.trim()) return full.trim();
+  for (const key of ["full_name", "name", "given_name", "display_name"] as const) {
+    const val = metadata[key];
+    if (typeof val === "string" && val.trim() && !looksLikeHandle(val, emailLocal)) {
+      return val.trim();
+    }
+  }
   return null;
 }
 
@@ -40,15 +48,15 @@ export async function fetchUserDisplayName(): Promise<string> {
     .eq("id", user.id)
     .maybeSingle();
 
-  const fromProfile = profile?.display_name?.trim();
   const emailLocal = user.email?.split("@")[0]?.trim().toLowerCase() ?? "";
-  const looksLikeEmail =
-    fromProfile?.includes("@") ||
-    (fromProfile && fromProfile.toLowerCase() === emailLocal);
-  if (fromProfile && !looksLikeEmail) return fromProfile;
+  const fromProfile = profile?.display_name?.trim();
+  if (fromProfile && !looksLikeHandle(fromProfile, emailLocal)) return fromProfile;
 
-  const fromMeta = nameFromMetadata(user.user_metadata as Record<string, unknown> | undefined);
+  const fromMeta = nameFromMetadata(
+    user.user_metadata as Record<string, unknown> | undefined,
+    emailLocal,
+  );
   if (fromMeta) return fromMeta;
 
-  return nameFromEmail(user.email) ?? "amigo";
+  return "amigo";
 }

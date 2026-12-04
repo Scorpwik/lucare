@@ -1,7 +1,8 @@
 import type { WidgetKey } from "@/lib/types";
 
-/** Destino de navegación al pulsar la tarjeta del widget (saludo permanece en Hoy). */
+/** Destino al pulsar una tarjeta (Saludo abre Ajustes: perfil y cuenta). */
 export const WIDGET_SECTION_HREF: Partial<Record<WidgetKey, string>> = {
+  saludo: "/ajustes",
   ia_insight: "/asistente",
   bloqueador: "/cuidado-personal",
   rutina_am: "/cuidado-personal",
@@ -22,7 +23,7 @@ export function widgetSectionHref(key: WidgetKey): string | undefined {
 }
 
 export const WIDGET_LINK_LABEL: Record<WidgetKey, string> = {
-  saludo: "Panel Hoy",
+  saludo: "Ir a ajustes",
   ia_insight: "Ir al asistente",
   bloqueador: "Ir a cuidado personal",
   rutina_am: "Ir a cuidado personal",
