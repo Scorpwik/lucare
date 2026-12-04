@@ -6,22 +6,29 @@ export type GoogleCalendarEvent = {
   end?: { dateTime?: string; date?: string };
 };
 
+/** Canonical instant for sorting/display (America/Guayaquil calendar dates). */
+const EC_NOON = "T12:00:00-05:00";
+
 function parseEventStart(ev: GoogleCalendarEvent): string {
   const iso = ev.start?.dateTime ?? ev.start?.date;
   if (!iso) return new Date().toISOString();
   if (ev.start?.date && !ev.start?.dateTime) {
-    return new Date(`${iso}T12:00:00`).toISOString();
+    return new Date(`${iso}${EC_NOON}`).toISOString();
   }
   return new Date(iso).toISOString();
 }
 
 function parseEventEnd(ev: GoogleCalendarEvent): string | null {
+  if (ev.start?.date && !ev.start?.dateTime) {
+    return null;
+  }
   const iso = ev.end?.dateTime ?? ev.end?.date;
   if (!iso) return null;
-  if (ev.end?.date && !ev.end?.dateTime) {
-    return new Date(`${iso}T23:59:59`).toISOString();
-  }
   return new Date(iso).toISOString();
+}
+
+export function isGoogleAllDay(ev: GoogleCalendarEvent): boolean {
+  return Boolean(ev.start?.date && !ev.start?.dateTime);
 }
 
 export async function fetchUpcomingGoogleEvents(
@@ -62,6 +69,9 @@ export async function fetchUpcomingGoogleEvents(
       title: ev.summary?.trim() || "(Sin título)",
       starts_at: parseEventStart(ev),
       ends_at: parseEventEnd(ev),
-      raw: ev as unknown as Record<string, unknown>,
+      raw: {
+        ...(ev as unknown as Record<string, unknown>),
+        _lucare: { all_day: isGoogleAllDay(ev) },
+      },
     }));
 }

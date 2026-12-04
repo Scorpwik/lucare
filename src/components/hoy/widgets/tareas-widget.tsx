@@ -27,12 +27,15 @@ function relativeDue(iso: string | null, now: Date): string {
 
 function absoluteDue(iso: string | null): string {
   if (!iso) return "—";
+  const hasConcreteTime =
+    iso.includes("T") &&
+    !iso.includes("T12:00:00-05:00") &&
+    !iso.endsWith("T00:00:00.000Z");
   return new Intl.DateTimeFormat("es-EC", {
     timeZone: "America/Guayaquil",
     day: "numeric",
     month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
+    ...(hasConcreteTime ? { hour: "2-digit", minute: "2-digit" } : {}),
   }).format(new Date(iso));
 }
 

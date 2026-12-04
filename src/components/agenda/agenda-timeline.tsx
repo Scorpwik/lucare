@@ -1,4 +1,9 @@
-import { formatTimeEc } from "@/lib/greetings";
+import {
+  formatAgendaDuration,
+  formatAgendaTimePrimary,
+  formatAgendaTimeSecondary,
+  isAgendaDateOnly,
+} from "@/lib/agenda-display";
 import type { AgendaEntry } from "@/lib/types";
 import { DomainChip } from "@/components/lucare/domain-chip";
 import { EmptyState } from "@/components/lucare/empty-state";
@@ -29,18 +34,15 @@ function dayLabel(key: string, today: string): string {
   }).format(d);
 }
 
-function formatRange(starts: string, ends: string | null): string {
-  const start = formatTimeEc(starts, { hour: "2-digit", minute: "2-digit" });
-  if (!ends) return start;
-  const end = formatTimeEc(ends, { hour: "2-digit", minute: "2-digit" });
-  const ms =
-    new Date(ends).getTime() - new Date(starts).getTime();
-  const mins = Math.max(0, Math.round(ms / 60_000));
-  const dur =
-    mins >= 60
-      ? `${Math.floor(mins / 60)} h ${mins % 60 ? `${mins % 60} min` : ""}`.trim()
-      : `${mins} min`;
-  return `${start}–${end} · ${dur}`;
+function formatRange(entry: AgendaEntry): string {
+  if (isAgendaDateOnly(entry)) {
+    return formatAgendaTimePrimary(entry, true);
+  }
+  const secondary = formatAgendaTimeSecondary(entry, true);
+  const dur = formatAgendaDuration(entry);
+  if (secondary && dur) return `${secondary} · ${dur}`;
+  if (secondary) return secondary;
+  return formatAgendaTimePrimary(entry, true);
 }
 
 function sourceDomain(
@@ -113,7 +115,7 @@ export function AgendaTimeline({ entries, daysAhead = 4 }: Props) {
                   <div className="flex-1 min-w-0 space-y-0.5">
                     <p className="lc-card-title font-medium leading-snug">{ev.title}</p>
                     <p className="font-mono text-xs text-muted-foreground tabular-nums @md:inline">
-                      {formatRange(ev.starts_at, ev.ends_at)}
+                      {formatRange(ev)}
                     </p>
                     <p className="hidden @md:block text-xs text-muted-foreground line-clamp-2">
                       {ev.kind === "notion_task"

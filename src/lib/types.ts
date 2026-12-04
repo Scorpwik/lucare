@@ -229,6 +229,11 @@ export interface AgendaEntry {
   ends_at: string | null;
   source_label: string;
   kind: "event" | "notion_task" | "appointment";
+  /** Google Calendar all-day (or inferred from raw). */
+  all_day?: boolean;
+  /** Notion due date without a concrete time. */
+  date_only?: boolean;
+  raw?: Record<string, unknown>;
 }
 
 export interface ScheduledReminder {
