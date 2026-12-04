@@ -103,7 +103,7 @@ export async function fetchAgendaEntries(options?: {
       .order("starts_at"),
     supabase
       .from("external_notion_tasks")
-      .select("id, title, due_at, status")
+      .select("id, title, due_at, status, raw, external_id")
       .eq("user_id", user.id)
       .not("due_at", "is", null)
       .gte("due_at", from.toISOString())
@@ -121,6 +121,7 @@ export async function fetchAgendaEntries(options?: {
     source_label: "Notion",
     kind: "notion_task",
     date_only: true,
+    raw: (t.raw as Record<string, unknown> | null) ?? { id: t.external_id },
   }));
 
   const merged = mergeAndSort([

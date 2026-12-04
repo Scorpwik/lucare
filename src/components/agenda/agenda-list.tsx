@@ -43,20 +43,19 @@ export function AgendaList({ entries, compact, wide }: Props) {
             >
             <div
               className={`font-mono text-xs text-muted-foreground tabular-nums shrink-0 leading-snug ${
-                compact ? "w-[4.25rem]" : wide ? "w-[6.75rem]" : "w-[5rem]"
+                compact ? "w-[4.5rem]" : wide ? "w-[5.75rem]" : "w-[4.5rem]"
               }`}
             >
-              <time dateTime={ev.starts_at} className="block whitespace-nowrap">
+              <time dateTime={ev.starts_at} className="block">
                 {formatAgendaTimePrimary(ev, wide)}
               </time>
-              {wide && secondary ? (
-                <span className="block whitespace-nowrap text-[10px] mt-0.5">{secondary}</span>
-              ) : null}
             </div>
             <div className="flex-1 min-w-0">
               <span className="lc-card-title font-medium block leading-snug">{ev.title}</span>
-              {wide && duration ? (
-                <span className="text-xs font-mono text-muted-foreground">{duration}</span>
+              {wide && (secondary || duration) ? (
+                <span className="text-xs font-mono text-muted-foreground tabular-nums whitespace-nowrap">
+                  {[secondary, duration].filter(Boolean).join(" · ")}
+                </span>
               ) : null}
             </div>
             <DomainChip

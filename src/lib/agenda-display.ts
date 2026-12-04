@@ -45,38 +45,58 @@ export function formatAgendaTimePrimary(entry: AgendaEntry, wide?: boolean): str
       month: "short",
     }).format(d);
   }
+  if (wide) {
+    return new Intl.DateTimeFormat("es-EC", {
+      timeZone: TIMEZONE,
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    }).format(d);
+  }
   return new Intl.DateTimeFormat("es-EC", {
     timeZone: TIMEZONE,
-    ...(wide
-      ? {
-          weekday: "short",
-          day: "numeric",
-          month: "short",
-          hour: "2-digit",
-          minute: "2-digit",
-        }
-      : { hour: "2-digit", minute: "2-digit" }),
+    hour: "2-digit",
+    minute: "2-digit",
   }).format(d);
 }
 
 export function formatAgendaTimeSecondary(entry: AgendaEntry, wide?: boolean): string | null {
   if (isAgendaDateOnly(entry)) return null;
-  if (!wide || !entry.ends_at) return null;
-  const end = new Intl.DateTimeFormat("es-EC", {
-    timeZone: TIMEZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(entry.ends_at));
   const start = new Intl.DateTimeFormat("es-EC", {
     timeZone: TIMEZONE,
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(entry.starts_at));
+  if (!wide) return start;
+  if (!entry.ends_at) return start;
+  const end = new Intl.DateTimeFormat("es-EC", {
+    timeZone: TIMEZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(entry.ends_at));
   return `${start} – ${end}`;
+}
+
+function notionPageHref(entry: AgendaEntry): string | null {
+  const raw = entry.raw;
+  if (raw && typeof raw === "object") {
+    const url = (raw as { url?: unknown }).url;
+    if (typeof url === "string" && /^https?:\/\//.test(url)) return url;
+    const id = (raw as { id?: unknown }).id;
+    if (typeof id === "string" && id.length > 8) {
+      return `https://www.notion.so/${id.replace(/-/g, "")}`;
+    }
+  }
+  return null;
 }
 
 export function agendaEntryHref(entry: AgendaEntry): { href: string; external: boolean } {
   if (entry.kind === "appointment") return { href: "/cuidado", external: false };
+  if (entry.kind === "notion_task") {
+    const notion = notionPageHref(entry);
+    if (notion) return { href: notion, external: true };
+    return { href: "/agenda#deberes", external: false };
+  }
   const raw = entry.raw;
   const htmlLink =
     raw && typeof raw === "object" && typeof (raw as { htmlLink?: unknown }).htmlLink === "string"

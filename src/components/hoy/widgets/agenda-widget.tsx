@@ -16,15 +16,15 @@ export async function AgendaWidget() {
 
   return (
     <GlassCard
-      className="p-4 sm:p-5 flex flex-col min-h-0 max-h-[min(28rem,70vh)] @container"
+      className="p-4 sm:p-5 flex flex-col min-h-0 @container"
       domain="sleep"
     >
       <p className="silk mb-3 shrink-0">agenda · {subtitle}</p>
-      <div className="hidden @lg:flex flex-1 min-h-0 flex-col overflow-y-auto pr-0.5 -mr-0.5">
+      <div className="hidden @lg:block">
         <AgendaTimeline entries={entries} daysAhead={6} />
       </div>
-      <div className="@lg:hidden flex-1 min-h-0">
-        <AgendaList entries={entries.slice(0, 4)} compact />
+      <div className="@lg:hidden">
+        <AgendaList entries={entries.slice(0, 6)} compact />
       </div>
     </GlassCard>
   );
