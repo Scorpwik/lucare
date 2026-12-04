@@ -17,7 +17,7 @@ export async function clientFetchWidgets(): Promise<DashboardWidget[]> {
   const res = await fetch("/api/dashboard/widgets");
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(data?.error ?? "No se pudieron cargar los widgets");
+    throw new Error(data?.error ?? "No se pudieron cargar las tarjetas");
   }
   const data = (await res.json()) as { widgets: DashboardWidget[] };
   return data.widgets ?? [];
@@ -42,7 +42,7 @@ export async function clientToggleWidget(key: WidgetKey, visible: boolean): Prom
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    toast.error(friendlyError(data?.error, "No se pudo actualizar el widget"));
+    toast.error(friendlyError(data?.error, "No se pudo actualizar la tarjeta"));
     throw new Error(data?.error ?? "patch visibility");
   }
 }
@@ -90,7 +90,7 @@ export async function clientAddWidget(key: WidgetKey): Promise<void> {
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    toast.error(friendlyError(data?.error, "No se pudo añadir el widget"));
+    toast.error(friendlyError(data?.error, "No se pudo añadir la tarjeta"));
     throw new Error(data?.error ?? "patch add");
   }
 }
@@ -110,7 +110,7 @@ export async function clientRemoveWidget(key: WidgetKey): Promise<void> {
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    toast.error(friendlyError(data?.error, "No se pudo quitar el widget"));
+    toast.error(friendlyError(data?.error, "No se pudo quitar la tarjeta"));
     throw new Error(data?.error ?? "remove");
   }
 }

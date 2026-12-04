@@ -128,7 +128,7 @@ export async function TareasWidget() {
     <GlassCard className="p-4 sm:p-4 flex flex-col max-h-[min(420px,55vh)]" domain="sleep">
       <div className="flex items-start justify-between gap-2 mb-2">
         <p className="silk">tareas · deberes</p>
-        <p className="font-dot font-black lc-display tabular-nums">{total}</p>
+        <p className="font-dot font-black text-2xl tabular-nums leading-none pt-0.5">{total}</p>
       </div>
       {progressDenom > 0 ? (
         <div className="mb-3">

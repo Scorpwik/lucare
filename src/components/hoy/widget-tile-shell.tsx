@@ -41,7 +41,7 @@ export function WidgetTileShell({ widgetKey, personalize, toolbar, children }: P
       }}
     >
       {personalize ? (
-        <div className="absolute top-1 right-1 z-20 flex flex-wrap justify-end gap-1 max-w-[70%]">
+        <div className="relative z-20 flex flex-wrap items-center justify-end gap-1 mb-1 px-1 py-1 rounded-[var(--pill)] bg-surface/80 border border-border">
           {toolbar}
         </div>
       ) : null}

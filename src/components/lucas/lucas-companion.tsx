@@ -14,6 +14,12 @@ import {
 } from "@/components/lucas/lucas-storage";
 import { tipsForPath } from "@/components/lucas/lucas-tips";
 import { clientGetActiveSession } from "@/lib/data/gym-client";
+import {
+  clientFetchSunscreenSettings,
+  clientGetSunscreenSettings,
+} from "@/lib/data/sunscreen-client";
+import { isDemoModeClient } from "@/lib/env";
+import type { UserSunscreenSettings } from "@/lib/types";
 import { LcButton } from "@/components/lucare/lc-button";
 import { ChevronRight, Minimize2, X } from "lucide-react";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -22,16 +28,27 @@ const COMPANION_EVENT = "lucare-lucas-visibility";
 const ZERO_OFFSET: LucasPosition = { dx: 0, dy: 0 };
 
 const ANCHOR_BASE =
-  "fixed z-20 right-3 lg:right-6 max-w-[min(260px,calc(100vw-24px))]";
+  "fixed z-20 max-w-[min(240px,calc(100vw-24px))]";
 
 export function LucasCompanion() {
   const pathname = usePathname() ?? "/hoy";
-  const anchorBottom =
+  const [compactPanel, setCompactPanel] = React.useState(false);
+  React.useEffect(() => {
+    const sync = () =>
+      setCompactPanel(document.documentElement.dataset.lucasCompact === "1");
+    sync();
+    window.addEventListener("lucare-lucas-compact", sync);
+    return () => window.removeEventListener("lucare-lucas-compact", sync);
+  }, []);
+  const coverControls =
     pathname.startsWith("/agenda") ||
     pathname.startsWith("/ajustes") ||
-    pathname.startsWith("/mente")
-      ? "bottom-[calc(env(safe-area-inset-bottom,0px)+13rem)] lg:bottom-28"
-      : "bottom-[calc(env(safe-area-inset-bottom,0px)+9rem)] lg:bottom-8";
+    pathname.startsWith("/mente") ||
+    compactPanel;
+  const anchorBottom = coverControls
+    ? "bottom-[calc(env(safe-area-inset-bottom,0px)+18rem)] lg:bottom-52"
+    : "bottom-[calc(env(safe-area-inset-bottom,0px)+9rem)] lg:bottom-8";
+  const anchorSide = coverControls ? "right-3 lg:right-4" : "right-3 lg:right-6";
   const isMobile = useMediaQuery("(max-width: 1023px)");
   const [hydrated, setHydrated] = React.useState(false);
   const [visible, setVisible] = React.useState(true);
@@ -42,6 +59,11 @@ export function LucasCompanion() {
   );
   const boxRef = React.useRef<HTMLDivElement>(null);
 
+  const offsetRef = React.useRef(offset);
+  React.useEffect(() => {
+    offsetRef.current = offset;
+  }, [offset]);
+
   const reclamp = React.useCallback((next: LucasPosition): LucasPosition => {
     const el = boxRef.current;
     if (!el) return next;
@@ -50,19 +72,18 @@ export function LucasCompanion() {
 
   React.useLayoutEffect(() => {
     if (!hydrated || !visible || collapsed) return;
-    const el = boxRef.current;
-    if (!el) return;
-    const clamped = reclamp(offset);
-    if (clamped.dx !== offset.dx || clamped.dy !== offset.dy) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- keep companion inside viewport after layout
-      setOffset(clamped);
-      writeLucasPosition(clamped);
-    }
-  }, [hydrated, visible, collapsed, offset, reclamp, isMobile]);
+    if (compactPanel || coverControls) return;
+    const current = offsetRef.current;
+    const clamped = reclamp(current);
+    if (Math.hypot(clamped.dx - current.dx, clamped.dy - current.dy) < 1) return;
+    setOffset(clamped);
+    writeLucasPosition(clamped);
+  }, [hydrated, visible, collapsed, reclamp, isMobile, compactPanel, coverControls]);
 
   React.useEffect(() => {
     if (!hydrated) return;
     const onResize = () => {
+      if (document.documentElement.dataset.lucasCompact === "1") return;
       setOffset((prev) => {
         const clamped = reclamp(prev);
         if (clamped.dx !== prev.dx || clamped.dy !== prev.dy) {
@@ -90,7 +111,10 @@ export function LucasCompanion() {
     return () => window.removeEventListener(COMPANION_EVENT, onVis);
   }, []);
 
-  const transformStyle = { transform: `translate(${offset.dx}px, ${offset.dy}px)` };
+  const transformStyle =
+    compactPanel || coverControls
+      ? undefined
+      : { transform: `translate(${offset.dx}px, ${offset.dy}px)` };
 
   const onPointerDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest("button")) return;
@@ -126,7 +150,7 @@ export function LucasCompanion() {
     return (
       <button
         type="button"
-        className={`${ANCHOR_BASE} ${anchorBottom} size-11 rounded-full border border-border bg-glass shadow-[var(--shadow-3)] flex items-center justify-center`}
+        className={`${ANCHOR_BASE} ${anchorSide} ${anchorBottom} size-11 rounded-full border border-border bg-glass shadow-[var(--shadow-3)] flex items-center justify-center`}
         style={transformStyle}
         aria-label="Mostrar a Lucas"
         onClick={() => {
@@ -143,7 +167,7 @@ export function LucasCompanion() {
     <div
       ref={boxRef}
       data-lucas-companion
-      className={`${ANCHOR_BASE} ${anchorBottom} flex flex-col items-end gap-2 pointer-events-auto`}
+      className={`${ANCHOR_BASE} ${anchorSide} ${anchorBottom} flex flex-col items-end gap-2 pointer-events-auto`}
       style={transformStyle}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -179,6 +203,25 @@ function LucasTipRotator({ pathname }: { pathname: string }) {
   const [gymSessionActive, setGymSessionActive] = React.useState(() =>
     Boolean(clientGetActiveSession()),
   );
+  const [sunscreen, setSunscreen] = React.useState<UserSunscreenSettings | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const s = isDemoModeClient()
+          ? clientGetSunscreenSettings()
+          : await clientFetchSunscreenSettings();
+        if (!cancelled) setSunscreen(s);
+      } catch {
+        if (!cancelled) setSunscreen(null);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -197,14 +240,14 @@ function LucasTipRotator({ pathname }: { pathname: string }) {
   }, [pathname]);
 
   const tips = React.useMemo(() => {
-    const raw = tipsForPath(pathname, new Date(), { gymSessionActive });
+    const raw = tipsForPath(pathname, new Date(), { gymSessionActive, sunscreen });
     const seen = new Set<string>();
     return raw.filter((t) => {
       if (seen.has(t.text)) return false;
       seen.add(t.text);
       return true;
     });
-  }, [pathname, gymSessionActive]);
+  }, [pathname, gymSessionActive, sunscreen]);
   const tip = tips[tipIndex % tips.length];
 
   const advance = React.useCallback(() => {

@@ -27,7 +27,7 @@ export function WidgetCatalogPanel({ widgets, onAdded, onRemoved, saving, setSav
   };
 
   const remove = (key: WidgetKey) => {
-    if (!window.confirm("¿Quitar este widget de tu cuenta en el panel?")) return;
+    if (!window.confirm("¿Quitar esta tarjeta de tu panel?")) return;
     setSaving(true);
     void clientRemoveWidget(key)
       .then(onRemoved)
@@ -37,7 +37,7 @@ export function WidgetCatalogPanel({ widgets, onAdded, onRemoved, saving, setSav
   return (
     <div className="border border-dashed border-border rounded-[var(--r)] p-4 space-y-4" aria-busy={saving}>
       <div>
-        <p className="silk text-xs mb-2">catálogo de widgets</p>
+        <p className="silk text-xs mb-2">catálogo de tarjetas</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
           {ALL_WIDGET_KEYS.map((key) => {
             const meta = catalogEntry(key);

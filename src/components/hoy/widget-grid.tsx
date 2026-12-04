@@ -94,12 +94,18 @@ function SortableTile({
   widget,
   onRemove,
   onResize,
+  onMove,
+  canMoveUp,
+  canMoveDown,
   personalize,
   children,
 }: {
   widget: DashboardWidget;
   onRemove: () => void;
   onResize: (patch: { col_span?: number; row_span?: number }) => void;
+  onMove: (dir: -1 | 1) => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
   personalize: boolean;
   children: React.ReactNode;
 }) {
@@ -155,7 +161,29 @@ function SortableTile({
         aria-label={height === 2 ? "Altura compacta" : "Altura alta"}
         onClick={() => onResize({ row_span: height === 2 ? 1 : 2 })}
       >
-        {height === 2 ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />}
+        Alto {height}
+      </LcButton>
+      <LcButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-7 px-1.5 bg-surface/90"
+        aria-label="Subir tarjeta"
+        disabled={!canMoveUp}
+        onClick={() => onMove(-1)}
+      >
+        <ArrowUp className="size-3.5" />
+      </LcButton>
+      <LcButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-7 px-1.5 bg-surface/90"
+        aria-label="Bajar tarjeta"
+        disabled={!canMoveDown}
+        onClick={() => onMove(1)}
+      >
+        <ArrowDown className="size-3.5" />
       </LcButton>
       <LcButton
         type="button"
@@ -172,7 +200,7 @@ function SortableTile({
         variant="ghost"
         size="sm"
         className="h-7 px-2 cursor-grab active:cursor-grabbing bg-surface/90 touch-none"
-        aria-label="Arrastrar para reordenar"
+        aria-label="Arrastrar para reordenar. Con teclado usa las flechas Subir y Bajar."
         {...attributes}
         {...listeners}
       >
@@ -207,7 +235,7 @@ function StaticTile({
       variant="ghost"
       size="sm"
       className="h-7 px-2 bg-surface/90"
-      aria-label="Ocultar widget"
+      aria-label="Ocultar tarjeta"
       onClick={onHide}
     >
       <EyeOff className="size-3.5" />
@@ -236,6 +264,7 @@ function WidgetGridBody({
   onDragEnd,
   onRemove,
   onResize,
+  onMove,
   onHide,
 }: {
   dndReady: boolean;
@@ -250,6 +279,7 @@ function WidgetGridBody({
   onDragEnd: (event: DragEndEvent) => void;
   onRemove: (key: WidgetKey) => void;
   onResize: (key: WidgetKey, patch: { col_span?: number; row_span?: number }) => void;
+  onMove: (key: WidgetKey, dir: -1 | 1) => void;
   onHide: (key: WidgetKey) => void;
 }) {
   const grid = (
@@ -262,6 +292,9 @@ function WidgetGridBody({
             personalize={personalize}
             onRemove={() => onRemove(w.widget_key)}
             onResize={(patch) => onResize(w.widget_key, patch)}
+            onMove={(dir) => onMove(w.widget_key, dir)}
+            canMoveUp={orderedKeys.indexOf(w.widget_key) > 0}
+            canMoveDown={orderedKeys.indexOf(w.widget_key) < orderedKeys.length - 1}
           >
             {childrenMap[w.widget_key]}
           </SortableTile>
@@ -332,7 +365,7 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
       const next = await clientFetchWidgets();
       setWidgets(next.map(normalizeWidget));
     } catch (e) {
-      setError(friendlyError(e, "Error al cargar widgets"));
+      setError(friendlyError(e, "Error al cargar tarjetas"));
     } finally {
       setLoading(false);
     }
@@ -391,7 +424,7 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
   };
 
   const removeFromPanel = (key: WidgetKey) => {
-    if (!window.confirm("¿Quitar este widget del panel? Podrás volver a añadirlo desde el catálogo.")) return;
+    if (!window.confirm("¿Quitar esta tarjeta del panel? Podrás volver a añadirla desde el catálogo.")) return;
     setSaving(true);
     void clientRemoveWidget(key)
       .then(() => {
@@ -439,6 +472,20 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
       .finally(() => setSaving(false));
   };
 
+  const moveWidget = (key: WidgetKey, dir: -1 | 1) => {
+    const oldIndex = orderedKeys.indexOf(key);
+    const newIndex = oldIndex + dir;
+    if (oldIndex < 0 || newIndex < 0 || newIndex >= orderedKeys.length) return;
+    const next = arrayMove(orderedKeys, oldIndex, newIndex);
+    setSaving(true);
+    void clientReorderWidgets(next)
+      .then(() => {
+        if (demo) setWidgets(clientGetWidgets().map(normalizeWidget));
+        else applyOrder(next);
+      })
+      .finally(() => setSaving(false));
+  };
+
   if (loading) {
     return <LoadingState />;
   }
@@ -450,8 +497,8 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
   if (widgets.length === 0) {
     return (
       <EmptyState
-        title="Sin widgets"
-        description="Usa Personalizar y el catálogo para añadir widgets a tu panel."
+        title="Sin tarjetas"
+        description="Usa Personalizar y el catálogo para añadir tarjetas a tu panel."
       />
     );
   }
@@ -471,7 +518,7 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
       {visibleWidgets.length === 0 ? (
         <EmptyState
           title="Panel vacío"
-          description="Activa Personalizar y añade widgets desde el catálogo."
+          description="Activa Personalizar y añade tarjetas desde el catálogo."
         />
       ) : (
         <WidgetGridBody
@@ -487,6 +534,7 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
           onDragEnd={onDragEnd}
           onRemove={removeFromPanel}
           onResize={resizeWidget}
+          onMove={moveWidget}
           onHide={hideWidget}
         />
       )}

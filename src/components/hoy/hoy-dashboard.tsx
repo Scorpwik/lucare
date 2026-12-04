@@ -15,6 +15,15 @@ type Props = {
 export function HoyDashboard({ childrenMap, initialWidgets }: Props) {
   const [personalize, setPersonalize] = React.useState(false);
 
+  React.useEffect(() => {
+    document.documentElement.dataset.lucasCompact = personalize ? "1" : "";
+    window.dispatchEvent(new Event("lucare-lucas-compact"));
+    return () => {
+      delete document.documentElement.dataset.lucasCompact;
+      window.dispatchEvent(new Event("lucare-lucas-compact"));
+    };
+  }, [personalize]);
+
   return (
     <div>
       <HoyHeading personalize={personalize} onToggle={() => setPersonalize((p) => !p)} />
