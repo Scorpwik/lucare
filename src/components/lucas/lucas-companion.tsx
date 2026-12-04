@@ -28,7 +28,7 @@ const COMPANION_EVENT = "lucare-lucas-visibility";
 const ZERO_OFFSET: LucasPosition = { dx: 0, dy: 0 };
 
 const ANCHOR_BASE =
-  "fixed z-20 max-w-[min(240px,calc(100vw-24px))]";
+  "fixed z-10 w-[10.75rem] max-w-[10.75rem]";
 
 export function LucasCompanion() {
   const pathname = usePathname() ?? "/hoy";
@@ -45,10 +45,9 @@ export function LucasCompanion() {
     pathname.startsWith("/ajustes") ||
     pathname.startsWith("/mente") ||
     compactPanel;
-  const anchorBottom = coverControls
-    ? "bottom-[calc(env(safe-area-inset-bottom,0px)+18rem)] lg:bottom-52"
-    : "bottom-[calc(env(safe-area-inset-bottom,0px)+9rem)] lg:bottom-8";
-  const anchorSide = coverControls ? "right-3 lg:right-4" : "right-3 lg:right-6";
+  const anchorBottom =
+    "bottom-[calc(env(safe-area-inset-bottom,0px)+5.75rem)] lg:bottom-5";
+  const anchorSide = "right-2 lg:right-3";
   const isMobile = useMediaQuery("(max-width: 1023px)");
   const [hydrated, setHydrated] = React.useState(false);
   const [visible, setVisible] = React.useState(true);
@@ -70,9 +69,17 @@ export function LucasCompanion() {
     return clampLucasOffset(el, next.dx, next.dy);
   }, []);
 
+  React.useEffect(() => {
+    const on = visible && hydrated;
+    document.documentElement.dataset.lucasRail = on ? "1" : "";
+    return () => {
+      delete document.documentElement.dataset.lucasRail;
+    };
+  }, [visible, hydrated]);
+
   React.useLayoutEffect(() => {
     if (!hydrated || !visible || collapsed) return;
-    if (compactPanel || coverControls) return;
+    if (compactPanel || coverControls || !isMobile) return;
     const current = offsetRef.current;
     const clamped = reclamp(current);
     if (Math.hypot(clamped.dx - current.dx, clamped.dy - current.dy) < 1) return;
@@ -83,6 +90,7 @@ export function LucasCompanion() {
   React.useEffect(() => {
     if (!hydrated) return;
     const onResize = () => {
+      if (window.innerWidth >= 1024) return;
       if (document.documentElement.dataset.lucasCompact === "1") return;
       setOffset((prev) => {
         const clamped = reclamp(prev);
@@ -112,11 +120,12 @@ export function LucasCompanion() {
   }, []);
 
   const transformStyle =
-    compactPanel || coverControls
-      ? undefined
-      : { transform: `translate(${offset.dx}px, ${offset.dy}px)` };
+    isMobile && !compactPanel && !coverControls
+      ? { transform: `translate(${offset.dx}px, ${offset.dy}px)` }
+      : undefined;
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (!isMobile) return;
     if ((e.target as HTMLElement).closest("button")) return;
     if (!boxRef.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -150,7 +159,7 @@ export function LucasCompanion() {
     return (
       <button
         type="button"
-        className={`${ANCHOR_BASE} ${anchorSide} ${anchorBottom} size-11 rounded-full border border-border bg-glass shadow-[var(--shadow-3)] flex items-center justify-center`}
+        className={`${ANCHOR_BASE} ${anchorSide} ${anchorBottom} size-11 w-11 pointer-events-auto rounded-full border border-border bg-glass shadow-[var(--shadow-3)] flex items-center justify-center`}
         style={transformStyle}
         aria-label="Mostrar a Lucas"
         onClick={() => {
@@ -167,7 +176,7 @@ export function LucasCompanion() {
     <div
       ref={boxRef}
       data-lucas-companion
-      className={`${ANCHOR_BASE} ${anchorSide} ${anchorBottom} flex flex-col items-end gap-2 pointer-events-auto`}
+      className={`${ANCHOR_BASE} ${anchorSide} ${anchorBottom} flex flex-col items-end gap-1.5 pointer-events-none`}
       style={transformStyle}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -175,10 +184,10 @@ export function LucasCompanion() {
     >
       <LucasTipRotator key={pathname} pathname={pathname} />
       <div
-        className="relative cursor-grab active:cursor-grabbing drop-shadow-[0_8px_20px_rgba(0,0,0,0.22)]"
+        className="relative pointer-events-auto cursor-grab active:cursor-grabbing drop-shadow-[0_8px_20px_rgba(0,0,0,0.22)]"
         onPointerDown={onPointerDown}
       >
-        <LucasMascot size={isMobile ? "sm" : "md"} />
+        <LucasMascot size="sm" />
         <LcButton
           type="button"
           variant="ghost"
@@ -294,7 +303,7 @@ function LucasTipBubble({
   return (
     <div
       data-lucas-bubble
-      className="relative mr-0 w-full max-w-full self-end rounded-[18px] border border-border/80 bg-glass/90 backdrop-blur-[var(--blur-strong)] px-3.5 py-2.5 shadow-[var(--shadow-3)] text-[13px] leading-snug lg:text-sm"
+      className="pointer-events-auto relative mr-0 w-full max-w-full self-end rounded-[18px] border border-border/80 bg-glass/90 backdrop-blur-[var(--blur-strong)] px-3 py-2 shadow-[var(--shadow-3)] text-[12px] leading-snug"
     >
       <p className="pr-6 text-foreground/95">{tip}</p>
       <div className="mt-2 flex items-center justify-between gap-2">
