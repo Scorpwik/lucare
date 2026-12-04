@@ -76,7 +76,7 @@ export async function AjustesContent({
         <GlassCard className="p-4 lg:col-span-2">
           <p className="silk mb-2">widgets · referencia</p>
           <p className="text-xs text-muted-foreground mb-3">
-            Reordena y oculta widgets desde el panel Hoy (arrastrar / ojo).
+            Reordena y cambia el tamaño de los widgets en Hoy → Personalizar (arrastrar ⋮⋮, ancho 1–3, quitar ✕).
           </p>
           <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 text-xs font-mono text-muted-foreground">
             {(Object.keys(widgetLabels) as WidgetKey[]).map((key) => (

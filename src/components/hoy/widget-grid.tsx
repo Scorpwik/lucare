@@ -3,12 +3,14 @@
 import * as React from "react";
 import {
   DndContext,
-  closestCenter,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
+  closestCorners,
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragStartEvent,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -22,8 +24,10 @@ import type { DashboardWidget, WidgetKey } from "@/lib/types";
 import {
   clientFetchWidgets,
   clientGetWidgets,
+  clientRemoveWidget,
   clientReorderWidgets,
   clientToggleWidget,
+  clientUpdateWidgetLayout,
 } from "@/lib/data/dashboard-client";
 import { isDemoModeClient } from "@/lib/env";
 import { friendlyError } from "@/lib/feedback";
@@ -31,8 +35,12 @@ import { EmptyState } from "@/components/lucare/empty-state";
 import { ErrorState } from "@/components/lucare/error-state";
 import { LoadingState } from "@/components/lucare/loading-state";
 import { LcButton } from "@/components/lucare/lc-button";
-import { EyeOff, GripVertical, X } from "lucide-react";
-import { widgetSpanClasses } from "@/lib/widget-spans";
+import { ArrowDown, ArrowUp, EyeOff, GripVertical, X } from "lucide-react";
+import {
+  resolvedWidgetHeight,
+  widgetLayoutClasses,
+  type WidgetWidth,
+} from "@/lib/widget-layout";
 import { useDndReady } from "@/lib/use-client-time";
 import { WidgetTileShell } from "@/components/hoy/widget-tile-shell";
 import { WidgetCatalogPanel } from "@/components/hoy/widget-catalog-panel";
@@ -43,26 +51,37 @@ type Props = {
   personalize: boolean;
 };
 
+function normalizeWidget(w: DashboardWidget): DashboardWidget {
+  return {
+    ...w,
+    col_span: w.col_span ?? 0,
+    row_span: w.row_span ?? 1,
+  };
+}
+
 function SortableTile({
-  id,
-  visible,
-  onToggle,
+  widget,
+  onRemove,
+  onResize,
   personalize,
   children,
 }: {
-  id: WidgetKey;
-  visible: boolean;
-  onToggle: () => void;
+  widget: DashboardWidget;
+  onRemove: () => void;
+  onResize: (patch: { col_span?: number; row_span?: number }) => void;
   personalize: boolean;
   children: React.ReactNode;
 }) {
+  const id = widget.widget_key;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id, disabled: !personalize });
 
-  const style = {
+  const height = resolvedWidgetHeight(widget);
+
+  const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: visible ? 1 : 0.45,
+    opacity: isDragging ? 0.35 : 1,
   };
 
   const toolbar = (
@@ -71,18 +90,58 @@ function SortableTile({
         type="button"
         variant="ghost"
         size="sm"
-        className="h-7 px-2 bg-surface/90"
-        aria-label="Ocultar widget"
-        onClick={onToggle}
+        className="h-7 px-1.5 bg-surface/90 text-[10px] font-mono"
+        aria-label="Ancho estrecho"
+        onClick={() => onResize({ col_span: 1 })}
       >
-        {personalize ? <X className="size-3.5" /> : <EyeOff className="size-3.5" />}
+        1
       </LcButton>
       <LcButton
         type="button"
         variant="ghost"
         size="sm"
-        className="h-7 px-2 cursor-grab active:cursor-grabbing bg-surface/90"
-        aria-label="Reordenar"
+        className="h-7 px-1.5 bg-surface/90 text-[10px] font-mono"
+        aria-label="Ancho medio"
+        onClick={() => onResize({ col_span: 2 })}
+      >
+        2
+      </LcButton>
+      <LcButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-7 px-1.5 bg-surface/90 text-[10px] font-mono"
+        aria-label="Ancho completo"
+        onClick={() => onResize({ col_span: 3 as WidgetWidth })}
+      >
+        3
+      </LcButton>
+      <LcButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-7 px-1.5 bg-surface/90"
+        aria-label={height === 2 ? "Altura compacta" : "Altura alta"}
+        onClick={() => onResize({ row_span: height === 2 ? 1 : 2 })}
+      >
+        {height === 2 ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />}
+      </LcButton>
+      <LcButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-7 px-2 bg-surface/90"
+        aria-label="Quitar del panel"
+        onClick={onRemove}
+      >
+        <X className="size-3.5" />
+      </LcButton>
+      <LcButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-7 px-2 cursor-grab active:cursor-grabbing bg-surface/90 touch-none"
+        aria-label="Arrastrar para reordenar"
         {...attributes}
         {...listeners}
       >
@@ -92,11 +151,7 @@ function SortableTile({
   );
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={`${widgetSpanClasses(id)} ${isDragging ? "z-10" : ""}`}
-    >
+    <div ref={setNodeRef} style={style} className={`${widgetLayoutClasses(widget)} ${isDragging ? "z-10" : ""}`}>
       <WidgetTileShell widgetKey={id} personalize={personalize} toolbar={toolbar}>
         {children}
       </WidgetTileShell>
@@ -105,34 +160,32 @@ function SortableTile({
 }
 
 function StaticTile({
-  id,
-  visible,
-  onToggle,
+  widget,
+  onHide,
   personalize,
   children,
 }: {
-  id: WidgetKey;
-  visible: boolean;
-  onToggle: () => void;
+  widget: DashboardWidget;
+  onHide: () => void;
   personalize: boolean;
   children: React.ReactNode;
 }) {
-  const toolbar = personalize ? (
+  const toolbar = !personalize ? (
     <LcButton
       type="button"
       variant="ghost"
       size="sm"
       className="h-7 px-2 bg-surface/90"
       aria-label="Ocultar widget"
-      onClick={onToggle}
+      onClick={onHide}
     >
-      <X className="size-3.5" />
+      <EyeOff className="size-3.5" />
     </LcButton>
   ) : null;
 
   return (
-    <div className={widgetSpanClasses(id)} style={{ opacity: visible ? 1 : 0.45 }}>
-      <WidgetTileShell widgetKey={id} personalize={personalize} toolbar={toolbar}>
+    <div className={widgetLayoutClasses(widget)}>
+      <WidgetTileShell widgetKey={widget.widget_key} personalize={personalize} toolbar={toolbar}>
         {children}
       </WidgetTileShell>
     </div>
@@ -146,8 +199,12 @@ function WidgetGridBody({
   orderedKeys,
   childrenMap,
   sensors,
+  activeKey,
+  onDragStart,
   onDragEnd,
-  onToggle,
+  onRemove,
+  onResize,
+  onHide,
 }: {
   dndReady: boolean;
   personalize: boolean;
@@ -155,29 +212,32 @@ function WidgetGridBody({
   orderedKeys: WidgetKey[];
   childrenMap: Record<WidgetKey, React.ReactNode>;
   sensors: ReturnType<typeof useSensors>;
+  activeKey: WidgetKey | null;
+  onDragStart: (event: DragStartEvent) => void;
   onDragEnd: (event: DragEndEvent) => void;
-  onToggle: (key: WidgetKey) => void;
+  onRemove: (key: WidgetKey) => void;
+  onResize: (key: WidgetKey, patch: { col_span?: number; row_span?: number }) => void;
+  onHide: (key: WidgetKey) => void;
 }) {
   const grid = (
-    <div className="lc-hoy-widget-grid grid grid-flow-row-dense items-stretch grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6 xl:gap-5 3xl:grid-cols-12 3xl:gap-6 auto-rows-min lg:auto-rows-[minmax(10.5rem,auto)] xl:auto-rows-[minmax(11rem,auto)]">
+    <div className="lc-hoy-widget-grid grid items-start grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6 xl:gap-5 3xl:grid-cols-12 3xl:gap-6 auto-rows-min overflow-x-hidden">
       {visibleWidgets.map((w) =>
         dndReady && personalize ? (
           <SortableTile
             key={w.widget_key}
-            id={w.widget_key}
-            visible={w.visible}
+            widget={w}
             personalize={personalize}
-            onToggle={() => onToggle(w.widget_key)}
+            onRemove={() => onRemove(w.widget_key)}
+            onResize={(patch) => onResize(w.widget_key, patch)}
           >
             {childrenMap[w.widget_key]}
           </SortableTile>
         ) : (
           <StaticTile
             key={w.widget_key}
-            id={w.widget_key}
-            visible={w.visible}
+            widget={w}
             personalize={personalize}
-            onToggle={() => onToggle(w.widget_key)}
+            onHide={() => onHide(w.widget_key)}
           >
             {childrenMap[w.widget_key]}
           </StaticTile>
@@ -185,12 +245,30 @@ function WidgetGridBody({
       )}
     </div>
   );
+
   if (!dndReady || !personalize) return grid;
+
+  const activeWidget = activeKey ? visibleWidgets.find((w) => w.widget_key === activeKey) : null;
+
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCorners}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+    >
       <SortableContext items={orderedKeys} strategy={rectSortingStrategy}>
         {grid}
       </SortableContext>
+      <DragOverlay dropAnimation={null}>
+        {activeWidget ? (
+          <div className={`${widgetLayoutClasses(activeWidget)} opacity-90 shadow-lg pointer-events-none`}>
+            <div className="rounded-[var(--r)] border border-border bg-surface/95 p-3 max-h-40 overflow-hidden">
+              {childrenMap[activeWidget.widget_key]}
+            </div>
+          </div>
+        ) : null}
+      </DragOverlay>
     </DndContext>
   );
 }
@@ -199,22 +277,23 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
   const dndReady = useDndReady();
   const demo = isDemoModeClient();
   const [widgets, setWidgets] = React.useState(() =>
-    demo ? clientGetWidgets() : initialWidgets,
+    (demo ? clientGetWidgets() : initialWidgets).map(normalizeWidget),
   );
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [activeKey, setActiveKey] = React.useState<WidgetKey | null>(null);
 
   const reload = React.useCallback(async () => {
     if (demo) {
-      setWidgets(clientGetWidgets());
+      setWidgets(clientGetWidgets().map(normalizeWidget));
       return;
     }
     setLoading(true);
     setError(null);
     try {
       const next = await clientFetchWidgets();
-      setWidgets(next);
+      setWidgets(next.map(normalizeWidget));
     } catch (e) {
       setError(friendlyError(e, "Error al cargar widgets"));
     } finally {
@@ -233,8 +312,10 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
   const orderedKeys = visibleWidgets.map((w) => w.widget_key);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
   );
 
   const applyOrder = (next: WidgetKey[]) => {
@@ -248,35 +329,69 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
     );
   };
 
+  const onDragStart = (event: DragStartEvent) => {
+    setActiveKey(event.active.id as WidgetKey);
+  };
+
   const onDragEnd = (event: DragEndEvent) => {
+    setActiveKey(null);
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldIndex = orderedKeys.indexOf(active.id as WidgetKey);
     const newIndex = orderedKeys.indexOf(over.id as WidgetKey);
+    if (oldIndex < 0 || newIndex < 0) return;
     const next = arrayMove(orderedKeys, oldIndex, newIndex);
     setSaving(true);
     void clientReorderWidgets(next)
       .then(() => {
-        if (demo) setWidgets(clientGetWidgets());
+        if (demo) setWidgets(clientGetWidgets().map(normalizeWidget));
         else applyOrder(next);
       })
       .finally(() => setSaving(false));
   };
 
-  const toggle = (key: WidgetKey) => {
-    const w = widgets.find((x) => x.widget_key === key);
-    const nextVisible = !(w?.visible ?? true);
+  const removeFromPanel = (key: WidgetKey) => {
+    if (!window.confirm("¿Quitar este widget del panel? Podrás volver a añadirlo desde el catálogo.")) return;
     setSaving(true);
-    void clientToggleWidget(key, nextVisible)
+    void clientRemoveWidget(key)
+      .then(() => {
+        if (demo) setWidgets(clientGetWidgets().map(normalizeWidget));
+        else setWidgets((prev) => prev.filter((w) => w.widget_key !== key));
+      })
+      .finally(() => setSaving(false));
+  };
+
+  const hideWidget = (key: WidgetKey) => {
+    setSaving(true);
+    void clientToggleWidget(key, false)
       .then(() => {
         if (demo) {
-          setWidgets(clientGetWidgets());
+          setWidgets(clientGetWidgets().map(normalizeWidget));
         } else {
           setWidgets((prev) =>
             prev.map((x) =>
               x.widget_key === key
-                ? { ...x, visible: nextVisible, updated_at: new Date().toISOString() }
+                ? { ...x, visible: false, updated_at: new Date().toISOString() }
                 : x,
+            ),
+          );
+        }
+      })
+      .finally(() => setSaving(false));
+  };
+
+  const resizeWidget = (key: WidgetKey, patch: { col_span?: number; row_span?: number }) => {
+    setSaving(true);
+    void clientUpdateWidgetLayout(key, patch)
+      .then(() => {
+        if (demo) {
+          setWidgets(clientGetWidgets().map(normalizeWidget));
+        } else {
+          setWidgets((prev) =>
+            prev.map((w) =>
+              w.widget_key === key
+                ? { ...w, ...patch, updated_at: new Date().toISOString() }
+                : w,
             ),
           );
         }
@@ -296,17 +411,18 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
     return (
       <EmptyState
         title="Sin widgets"
-        description="No hay widgets en tu panel. Usa Personalizar para añadir widgets."
+        description="Usa Personalizar y el catálogo para añadir widgets a tu panel."
       />
     );
   }
 
   return (
-    <div className="space-y-4" aria-busy={saving}>
+    <div className="space-y-4 overflow-x-hidden" aria-busy={saving}>
       {personalize && (
         <WidgetCatalogPanel
           widgets={widgets}
           onAdded={() => void reload()}
+          onRemoved={() => void reload()}
           saving={saving}
           setSaving={setSaving}
         />
@@ -315,7 +431,7 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
       {visibleWidgets.length === 0 ? (
         <EmptyState
           title="Panel vacío"
-          description="Activa Personalizar y elige widgets del catálogo."
+          description="Activa Personalizar y añade widgets desde el catálogo."
         />
       ) : (
         <WidgetGridBody
@@ -325,8 +441,12 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
           orderedKeys={orderedKeys}
           childrenMap={childrenMap}
           sensors={sensors}
+          activeKey={activeKey}
+          onDragStart={onDragStart}
           onDragEnd={onDragEnd}
-          onToggle={toggle}
+          onRemove={removeFromPanel}
+          onResize={resizeWidget}
+          onHide={hideWidget}
         />
       )}
     </div>

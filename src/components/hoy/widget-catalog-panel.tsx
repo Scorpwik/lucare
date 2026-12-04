@@ -2,18 +2,19 @@
 
 import type { DashboardWidget, WidgetKey } from "@/lib/types";
 import { ALL_WIDGET_KEYS, catalogEntry } from "@/lib/widget-catalog";
-import { clientAddWidget } from "@/lib/data/dashboard-client";
+import { clientAddWidget, clientRemoveWidget } from "@/lib/data/dashboard-client";
 import { LcButton } from "@/components/lucare/lc-button";
 import { Plus } from "lucide-react";
 
 type Props = {
   widgets: DashboardWidget[];
   onAdded: () => void;
+  onRemoved: () => void;
   saving: boolean;
   setSaving: (v: boolean) => void;
 };
 
-export function WidgetCatalogPanel({ widgets, onAdded, saving, setSaving }: Props) {
+export function WidgetCatalogPanel({ widgets, onAdded, onRemoved, saving, setSaving }: Props) {
   const registered = new Set(widgets.map((w) => w.widget_key));
   const missing = ALL_WIDGET_KEYS.filter((k) => !registered.has(k));
   const hidden = widgets.filter((w) => !w.visible);
@@ -22,6 +23,14 @@ export function WidgetCatalogPanel({ widgets, onAdded, saving, setSaving }: Prop
     setSaving(true);
     void clientAddWidget(key)
       .then(onAdded)
+      .finally(() => setSaving(false));
+  };
+
+  const remove = (key: WidgetKey) => {
+    if (!window.confirm("¿Quitar este widget de tu cuenta en el panel?")) return;
+    setSaving(true);
+    void clientRemoveWidget(key)
+      .then(onRemoved)
       .finally(() => setSaving(false));
   };
 
@@ -57,7 +66,15 @@ export function WidgetCatalogPanel({ widgets, onAdded, saving, setSaving }: Prop
                       Añadir
                     </LcButton>
                   ) : isVisible ? (
-                    <p className="text-[10px] font-mono text-muted-foreground mt-1">en el panel</p>
+                    <LcButton
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 mt-1 px-2 text-xs"
+                      onClick={() => remove(key)}
+                    >
+                      Quitar
+                    </LcButton>
                   ) : (
                     <LcButton
                       type="button"
@@ -79,9 +96,11 @@ export function WidgetCatalogPanel({ widgets, onAdded, saving, setSaving }: Prop
       {(missing.length > 0 || hidden.length > 0) && (
         <p className="text-xs text-muted-foreground">
           {missing.length > 0
-            ? `${missing.length} widget(s) aún no están en tu cuenta — usa Añadir. `
+            ? `${missing.length} widget${missing.length === 1 ? "" : "s"} sin añadir — pulsa Añadir. `
             : ""}
-          {hidden.length > 0 ? `${hidden.length} oculto(s) — restáuralos desde Mostrar o el icono en cada tarjeta.` : ""}
+          {hidden.length > 0
+            ? `${hidden.length} oculto${hidden.length === 1 ? "" : "s"} — pulsa Mostrar en el catálogo.`
+            : ""}
         </p>
       )}
     </div>
