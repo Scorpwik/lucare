@@ -15,7 +15,7 @@ export async function CuidadoPersonalWidget() {
     : [];
 
   return (
-    <GlassCard className="p-4 sm:p-5 h-full" domain="skin">
+    <GlassCard className="p-4 sm:p-5" domain="skin">
       <p className="silk mb-1">cuidado personal</p>
       <p className="lc-card-title font-medium">{next?.name ?? "Sin rutinas"}</p>
       {next?.reminder_enabled && (

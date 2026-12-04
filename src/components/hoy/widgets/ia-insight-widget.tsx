@@ -17,18 +17,30 @@ function bulletsFromText(text: string, max = 3): string[] {
 
 export async function IaInsightWidget() {
   await connection();
-  const [insight, steps] = await Promise.all([
-    getDailyInsight(),
-    fetchDailyActivities(3),
-  ]);
+  let insight: Awaited<ReturnType<typeof getDailyInsight>>;
+  let steps: Awaited<ReturnType<typeof fetchDailyActivities>> = [];
+  try {
+    [insight, steps] = await Promise.all([
+      getDailyInsight(),
+      fetchDailyActivities(3),
+    ]);
+  } catch (err) {
+    console.error("[hoy:insight]", err);
+    insight = {
+      content: "No pude generar el insight ahora. Ábrelo de nuevo en un momento.",
+      insightDate: dateInGuayaquil(),
+      isDemo: false,
+      cached: false,
+    };
+  }
   const today = dateInGuayaquil();
   const todaySteps = steps.find((s) => s.activity_date === today);
   const bullets = bulletsFromText(insight.content);
 
   return (
-    <Link href="/asistente" className="block h-full min-h-0">
+    <Link href="/asistente" className="block">
       <GlassCard
-        className="p-4 sm:p-5 min-h-full"
+        className="p-4 sm:p-5"
         gradientBorder
         interactive
         raised

@@ -53,7 +53,7 @@ export async function CuerpoResumenWidget() {
 
   if (!latest) {
     return (
-      <GlassCard className="p-4 sm:p-5 h-full" domain="skin">
+      <GlassCard className="p-4 sm:p-5" domain="skin">
         <p className="silk mb-1">cuerpo</p>
         <p className="text-sm text-muted-foreground">
           Sin medidas aún.{" "}
@@ -88,8 +88,8 @@ export async function CuerpoResumenWidget() {
   }
 
   return (
-    <Link href="/cuerpo" className="block h-full">
-      <GlassCard className="p-4 sm:p-5 h-full" interactive domain="skin">
+    <Link href="/cuerpo" className="block">
+      <GlassCard className="p-4 sm:p-5" interactive domain="skin">
         <p className="silk mb-1">cuerpo</p>
         <div className="flex items-end justify-between gap-3">
           <p className="font-dot font-black lc-display tabular-nums">

@@ -16,7 +16,7 @@ export async function AgendaWidget() {
 
   return (
     <GlassCard
-      className="p-4 sm:p-5 flex flex-col h-full min-h-0 @container"
+      className="p-4 sm:p-5 flex flex-col min-h-0 max-h-[min(28rem,70vh)] @container"
       domain="sleep"
     >
       <p className="silk mb-3 shrink-0">agenda · {subtitle}</p>
