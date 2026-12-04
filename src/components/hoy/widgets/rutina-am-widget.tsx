@@ -8,7 +8,7 @@ export async function RutinaAmWidget() {
   const total = amSteps.length;
 
   return (
-    <GlassCard className="p-4 sm:p-5 h-full" raised domain="skin">
+    <GlassCard className="p-4 sm:p-4" raised domain="skin">
       <div className="flex items-start justify-between gap-2">
         <p className="silk mb-1">rutina · mañana</p>
         <p className="font-mono text-xs text-muted-foreground">

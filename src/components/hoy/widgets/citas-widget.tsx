@@ -25,9 +25,9 @@ export async function CitasWidget() {
   const next = upcoming[0];
 
   return (
-    <GlassCard className="p-4 sm:p-5 h-full" domain="pill">
+    <GlassCard className="p-4 sm:p-4" domain="pill">
       <p className="silk mb-1">citas médicas</p>
-      <p className="font-dot font-black lc-display tabular-nums">{upcoming.length}</p>
+      <p className="font-dot font-black text-2xl tabular-nums">{upcoming.length}</p>
       {next ? (
         <div className="mt-2 text-sm space-y-1">
           <p className="font-medium lc-card-title">{next.title}</p>

@@ -20,8 +20,17 @@ export async function PastillasWidget() {
   const ringPct =
     dosesToday > 0 ? Math.round((takenEstimate / dosesToday) * 100) : 0;
 
+  if (meds.length === 0) {
+    return (
+      <GlassCard className="p-4 sm:p-4" domain="pill">
+        <p className="silk mb-1">medicación</p>
+        <p className="text-sm text-muted-foreground">Sin medicamentos activos. Añádelos en Cuidado.</p>
+      </GlassCard>
+    );
+  }
+
   return (
-    <GlassCard className="p-4 sm:p-5 h-full" domain="pill">
+    <GlassCard className="p-4 sm:p-4" domain="pill">
       <p className="silk mb-2">medicación</p>
       <div className="flex items-center gap-4">
         <div
