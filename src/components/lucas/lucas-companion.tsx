@@ -21,7 +21,7 @@ const COMPANION_EVENT = "lucare-lucas-visibility";
 const ZERO_OFFSET: LucasPosition = { dx: 0, dy: 0 };
 
 const ANCHOR_CLASS =
-  "fixed z-[35] right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+150px)] lg:right-6 lg:bottom-6";
+  "fixed z-20 right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+150px)] lg:right-6 lg:bottom-6";
 
 export function LucasCompanion() {
   const pathname = usePathname() ?? "/hoy";

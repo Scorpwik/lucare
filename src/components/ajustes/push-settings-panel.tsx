@@ -127,7 +127,11 @@ export function PushSettingsPanel() {
           skipped?: string;
         };
         if (!res.ok) {
-          toast.error(friendlyError(data.error, "No se pudo enviar la prueba"));
+          const hint =
+            data.skipped === "no_subscriptions"
+              ? "Activa las notificaciones push antes de probar (sin suscripción en el servidor)."
+              : data.error;
+          toast.error(friendlyError(hint, "No se pudo enviar la prueba"));
         } else if (data.skipped === "vapid") {
           toast.message("VAPID no configurado", {
             description: "Usa una notificación local en su lugar.",

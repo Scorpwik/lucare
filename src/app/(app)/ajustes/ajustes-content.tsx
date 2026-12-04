@@ -49,7 +49,7 @@ export async function AjustesContent({
         <GlassCard className="p-3 mb-4 text-sm border border-border">{banner}</GlassCard>
       )}
 
-      <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-4 lg:space-y-0">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start space-y-4 lg:space-y-0">
         <LucasSettingsPanel />
         <GlassCard className="p-4 flex items-center justify-between gap-3 h-fit">
           <div>
@@ -68,7 +68,7 @@ export async function AjustesContent({
         <div className="lg:col-span-2">
           <IntegrationPanel initial={statuses} />
         </div>
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 space-y-4">
           <HealthConnectSyncPanel />
           <HealthImportPanel />
         </div>

@@ -98,7 +98,7 @@ export function HealthImportPanel() {
   };
 
   return (
-    <GlassCard className="p-4 mt-4 space-y-4">
+    <GlassCard className="p-4 h-fit space-y-4">
       <div>
         <p className="silk mb-1">salud · samsung / health connect</p>
         <p className="text-xs text-muted-foreground">

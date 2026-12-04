@@ -5,7 +5,7 @@ import type { WidgetKey } from "@/lib/types";
  * Default order packs into full rows at every breakpoint; grid-flow-dense fills gaps after reordering.
  */
 export const WIDGET_GRID_SPAN: Record<WidgetKey, string> = {
-  saludo: "sm:col-span-2 lg:col-span-4 xl:col-span-4 3xl:col-span-8",
+  saludo: "sm:col-span-2 lg:col-span-4 xl:col-span-6 3xl:col-span-8",
   ia_insight: "sm:col-span-2 lg:col-span-4 xl:col-span-2 3xl:col-span-4",
   bloqueador: "lg:col-span-2 xl:col-span-2 3xl:col-span-4",
   rutina_am: "lg:col-span-2 xl:col-span-2 3xl:col-span-4",
