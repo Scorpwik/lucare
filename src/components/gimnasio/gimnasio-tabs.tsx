@@ -180,16 +180,24 @@ export function GimnasioTabs({
     if (partial?.active !== undefined) setActiveSession(partial.active);
   };
 
-  const sessionDurationMin =
+  const sessionElapsedLabel =
     activeSession && now
-      ? Math.max(
-          0,
-          Math.floor(
-            (now.getTime() - new Date(activeSession.started_at).getTime()) /
-              60_000,
-          ),
-        )
-      : 0;
+      ? (() => {
+          const ms = Math.max(
+            0,
+            now.getTime() - new Date(activeSession.started_at).getTime(),
+          );
+          const totalSec = Math.floor(ms / 1000);
+          const h = Math.floor(totalSec / 3600);
+          const m = Math.floor((totalSec % 3600) / 60);
+          const s = totalSec % 60;
+          const pad = (n: number) => String(n).padStart(2, "0");
+          return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+        })()
+      : null;
+  const activeTemplate = activeSession
+    ? templates.find((t) => t.id === activeSession.template_id)
+    : null;
 
   const activeSessionSets = activeSession
     ? sets
@@ -471,16 +479,20 @@ export function GimnasioTabs({
               </p>
             ) : null}
             <p className="font-dot font-black text-4xl text-gym tabular-nums">
-              {activeSession ? `${sessionDurationMin} min` : "—"}
+              {sessionElapsedLabel ?? "—"}
             </p>
+            {activeSession ? (
+              <p className="text-xs font-mono text-muted-foreground -mt-2">transcurridos</p>
+            ) : null}
             <div className="space-y-1">
-              <Label>Rutina</Label>
+              <Label>{activeSession && !activeSession.template_id ? "Sesión libre" : "Rutina"}</Label>
               <select
                 className="w-full h-10 rounded-md border border-border bg-surface px-3 text-sm"
-                value={planTplId}
+                value={activeSession ? (activeSession.template_id ?? "") : planTplId}
                 onChange={(e) => setSessionPlanTplId(e.target.value)}
                 disabled={!!activeSession}
               >
+                <option value="">Sin plantilla</option>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -488,6 +500,11 @@ export function GimnasioTabs({
                   </option>
                 ))}
               </select>
+              {activeSession && !activeTemplate ? (
+                <p className="text-xs text-muted-foreground">
+                  Esta sesión no usa una plantilla.
+                </p>
+              ) : null}
             </div>
             {planExercises.length > 0 ? (
               <p className="text-sm text-muted-foreground">
