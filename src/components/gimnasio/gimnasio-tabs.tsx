@@ -195,9 +195,6 @@ export function GimnasioTabs({
           return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
         })()
       : null;
-  const activeTemplate = activeSession
-    ? templates.find((t) => t.id === activeSession.template_id)
-    : null;
 
   const activeSessionSets = activeSession
     ? sets
@@ -472,10 +469,13 @@ export function GimnasioTabs({
         <div className="grid gap-4 lg:grid-cols-2">
           <GlassCard className="p-4 space-y-3">
             <p className="silk">sesión en vivo</p>
-            {activeSession && planExercises.length === 0 ? (
+            {activeSession && !activeSession.template_id ? (
               <p className="text-sm text-muted-foreground border border-dashed border-border rounded-xl px-3 py-2">
-                Tienes una sesión abierta sin ejercicios en la plantilla. Finalízala o elige otra
-                rutina antes de registrar series.
+                Sesión libre. Registra series o finaliza cuando termines.
+              </p>
+            ) : activeSession && planExercises.length === 0 ? (
+              <p className="text-sm text-muted-foreground border border-dashed border-border rounded-xl px-3 py-2">
+                Esta rutina no tiene ejercicios. Añádelos en Plantillas o finaliza la sesión.
               </p>
             ) : null}
             <p className="font-dot font-black text-4xl text-gym tabular-nums">
@@ -485,37 +485,41 @@ export function GimnasioTabs({
               <p className="text-xs font-mono text-muted-foreground -mt-2">transcurridos</p>
             ) : null}
             <div className="space-y-1">
-              <Label>{activeSession && !activeSession.template_id ? "Sesión libre" : "Rutina"}</Label>
-              <select
-                className="w-full h-10 rounded-md border border-border bg-surface px-3 text-sm"
-                value={activeSession ? (activeSession.template_id ?? "") : planTplId}
-                onChange={(e) => setSessionPlanTplId(e.target.value)}
-                disabled={!!activeSession}
-              >
-                <option value="">Sin plantilla</option>
-                {templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                    {t.weekday != null ? ` (${WEEKDAYS[t.weekday]})` : ""}
-                  </option>
-                ))}
-              </select>
-              {activeSession && !activeTemplate ? (
-                <p className="text-xs text-muted-foreground">
-                  Esta sesión no usa una plantilla.
-                </p>
-              ) : null}
+              <Label>
+                {activeSession && !activeSession.template_id ? "Sesión libre" : "Rutina"}
+              </Label>
+              {activeSession && !activeSession.template_id ? (
+                <p className="text-sm text-muted-foreground">Sin rutina asignada.</p>
+              ) : (
+                <select
+                  className="w-full h-10 rounded-md border border-border bg-surface px-3 text-sm"
+                  value={activeSession ? (activeSession.template_id ?? "") : planTplId}
+                  onChange={(e) => setSessionPlanTplId(e.target.value)}
+                  disabled={!!activeSession}
+                >
+                  <option value="">Elegir rutina</option>
+                  {templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                      {t.weekday != null ? ` (${WEEKDAYS[t.weekday]})` : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
-            {planExercises.length > 0 ? (
+            {!activeSession && planExercises.length > 0 ? (
               <p className="text-sm text-muted-foreground">
-                {planExercises.length} ejercicios en esta plantilla
+                {planExercises.length} ejercicios en esta rutina
               </p>
-            ) : (
+            ) : !activeSession ? (
               <p className="text-sm text-muted-foreground">
-                Esta plantilla no tiene ejercicios. Añádelos en la pestaña Plantillas o usa una
-                sesión libre.
+                Esta rutina no tiene ejercicios. Añádelos en Plantillas o usa una sesión libre.
               </p>
-            )}
+            ) : activeSession?.template_id && planExercises.length > 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {planExercises.length} ejercicios en esta rutina
+              </p>
+            ) : null}
             {!activeSession ? (
               <div className="flex flex-wrap gap-2">
                 <LcButton
