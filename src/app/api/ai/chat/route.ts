@@ -83,12 +83,17 @@ export async function POST(req: Request) {
         isDemo: false,
       });
     } catch (err) {
-      console.error("[ai:chat] todos los proveedores fallaron; respuesta demo", err instanceof Error ? err.message : err);
-      return Response.json({
-        role: "assistant",
-        content: demoChatReply(question, snapshot),
-        isDemo: true,
-      });
+      console.error(
+        "[ai:chat] todos los proveedores fallaron",
+        err instanceof Error ? err.message : err,
+      );
+      return Response.json(
+        {
+          error:
+            "El asistente no está disponible en este momento. Inténtalo de nuevo en unos segundos.",
+        },
+        { status: 503 },
+      );
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : "Error";

@@ -21,12 +21,16 @@ export function SaludoWidgetView({
   const now = useClientNow();
   const greeting = now ? spanishMorningGreeting(now) : "Buenos días.";
   const dateLabel = now
-    ? new Intl.DateTimeFormat("es-EC", {
-        timeZone: "America/Guayaquil",
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      }).format(now)
+    ? (() => {
+        const raw = new Intl.DateTimeFormat("es-EC", {
+          timeZone: "America/Guayaquil",
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        }).format(now);
+        const norm = raw.replace(/\sDe\s/g, " de ");
+        return norm.charAt(0).toUpperCase() + norm.slice(1);
+      })()
     : null;
 
   return (
@@ -35,12 +39,10 @@ export function SaludoWidgetView({
         <div className="min-w-0">
           <p className="silk mb-1">saludo · hoy</p>
           {dateLabel ? (
-            <p className="text-xs text-muted-foreground capitalize mb-2 hidden @md:block">
-              {dateLabel}
-            </p>
+            <p className="text-xs text-muted-foreground mb-2 hidden @md:block">{dateLabel}</p>
           ) : null}
-          <h2 className="font-dot font-black lc-display leading-[0.9] max-w-[16ch]">
-            Hola, {displayName}
+          <h2 className="font-dot font-black lc-display leading-[0.9] max-w-[18ch] break-words text-balance">
+            {displayName === "amigo" ? "Hola" : `Hola, ${displayName}`}
           </h2>
           <p className="text-sm text-muted-foreground mt-3 max-w-prose">{greeting || "…"}</p>
         </div>

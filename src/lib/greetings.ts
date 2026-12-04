@@ -22,8 +22,9 @@ export function spanishMorningGreeting(date = new Date()): string {
     year: "numeric",
   }).format(date);
 
-  const capitalized = fecha.charAt(0).toUpperCase() + fecha.slice(1);
-  return `${saludo}. Hoy es ${capitalized}`;
+  const normalized = fecha.replace(/\sDe\s/g, " de ");
+  const capitalized = normalized.charAt(0).toUpperCase() + normalized.slice(1);
+  return `${saludo}. Hoy es ${capitalized}.`;
 }
 
 export function formatTimeEc(

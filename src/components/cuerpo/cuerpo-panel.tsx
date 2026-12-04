@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import type { BodyGoal, BodyMetric, ProgressPhoto } from "@/lib/types";
 import { GlassCard } from "@/components/lucare/glass-card";
 import { LcButton } from "@/components/lucare/lc-button";
@@ -209,13 +208,6 @@ export function CuerpoPanel({
               </p>
             </div>
           ) : null}
-          <p className="text-xs text-muted-foreground">
-            Sueño y hábitos en{" "}
-            <Link href="/sueno-habitos" className="underline text-foreground">
-              Sueño y hábitos
-            </Link>
-            .
-          </p>
         </GlassCard>
 
         <GlassCard className="p-4 lg:col-span-2 xl:col-span-8">
@@ -352,9 +344,6 @@ export function CuerpoPanel({
             <Label htmlFor="photo">Subir imagen</Label>
             <Input id="photo" type="file" accept="image/*" onChange={onPhoto} />
           </Field>
-          <p className="text-xs text-muted-foreground mb-3">
-            En producción: bucket <code className="font-mono">progress-photos</code> con URL firmada.
-          </p>
           <div className="grid grid-cols-3 gap-2">
             {photos.length === 0 ? (
               <p className="col-span-full text-sm text-muted-foreground">

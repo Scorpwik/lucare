@@ -34,7 +34,7 @@ import {
   clientUpsertTemplate,
   syncGymStateFromDemo,
 } from "@/lib/data/gym-client";
-import { isDemoModeClient } from "@/lib/env";
+import { isDemoModeClient, TIMEZONE } from "@/lib/env";
 import { useClientNow } from "@/lib/use-client-time";
 import { useRouter } from "next/navigation";
 import { confirmDelete } from "@/lib/feedback";
@@ -118,7 +118,24 @@ export function GimnasioTabs({
     default_rest_seconds: 90,
   });
 
-  const weekday = now?.getDay() ?? 0;
+  const weekday = React.useMemo(() => {
+    if (!now) return new Date().getDay();
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: TIMEZONE,
+      weekday: "short",
+    }).formatToParts(now);
+    const wd = parts.find((p) => p.type === "weekday")?.value ?? "Mon";
+    const map: Record<string, number> = {
+      Sun: 0,
+      Mon: 1,
+      Tue: 2,
+      Wed: 3,
+      Thu: 4,
+      Fri: 5,
+      Sat: 6,
+    };
+    return map[wd] ?? now.getDay();
+  }, [now]);
   const todayTpl =
     templates.find((t) => t.weekday === weekday) ?? templates[0];
   const planTplId =
@@ -447,8 +464,14 @@ export function GimnasioTabs({
         <div className="grid gap-4 lg:grid-cols-2">
           <GlassCard className="p-4 space-y-3">
             <p className="silk">sesión en vivo</p>
+            {activeSession && planExercises.length === 0 ? (
+              <p className="text-sm text-muted-foreground border border-dashed border-border rounded-xl px-3 py-2">
+                Tienes una sesión abierta sin ejercicios en la plantilla. Finalízala o elige otra
+                rutina antes de registrar series.
+              </p>
+            ) : null}
             <p className="font-dot font-black text-4xl text-gym tabular-nums">
-              {sessionDurationMin} min
+              {activeSession ? `${sessionDurationMin} min` : "—"}
             </p>
             <div className="space-y-1">
               <Label>Rutina</Label>

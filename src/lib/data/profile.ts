@@ -7,10 +7,11 @@ function capitalizeWord(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
 }
 
-function nameFromEmail(email: string | undefined): string {
-  if (!email) return "amigo";
-  const local = email.split("@")[0] ?? "amigo";
-  const part = local.split(/[._-]/)[0] ?? local;
+function nameFromEmail(email: string | undefined): string | null {
+  if (!email) return null;
+  const local = email.split("@")[0] ?? "";
+  const part = local.split(/[._-]/).filter(Boolean)[0] ?? "";
+  if (!part || part.length > 16 || /\d{2,}/.test(part)) return null;
   return capitalizeWord(part);
 }
 
@@ -45,5 +46,5 @@ export async function fetchUserDisplayName(): Promise<string> {
   const fromMeta = nameFromMetadata(user.user_metadata as Record<string, unknown> | undefined);
   if (fromMeta) return fromMeta;
 
-  return nameFromEmail(user.email);
+  return nameFromEmail(user.email) ?? "amigo";
 }

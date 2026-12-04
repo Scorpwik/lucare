@@ -66,13 +66,22 @@ export async function GimnasioWidget() {
     ? exercises.filter((e) => e.template_id === todayTpl.id).length
     : 0;
 
+  const hasTemplates = templates.length > 0;
   let headline = "Sin rutina hoy";
-  let sub = "Crea una plantilla por día de la semana";
+  let sub = hasTemplates
+    ? "Crea una plantilla por día de la semana"
+    : "Aún no hay plantillas en Gimnasio";
 
   if (active) {
     const tpl = templates.find((t) => t.id === active.template_id);
-    headline = "En sesión";
-    sub = tpl?.name ?? "Sesión libre";
+    const exCount = active.template_id
+      ? exercises.filter((e) => e.template_id === active.template_id).length
+      : 0;
+    headline = exCount > 0 ? "En sesión" : "Sesión abierta";
+    sub =
+      exCount > 0
+        ? (tpl?.name ?? "Sesión libre")
+        : "Sin ejercicios en plantilla — finaliza o elige una plantilla";
   } else if (todayTpl) {
     headline = todayTpl.name;
     sub =
@@ -112,7 +121,11 @@ export async function GimnasioWidget() {
         href="/gimnasio"
         className="text-xs font-mono text-muted-foreground mt-2 inline-block"
       >
-        {active ? "Continuar sesión →" : "Abrir módulo →"}
+        {active
+          ? "Ir a gimnasio →"
+          : hasTemplates
+            ? "Abrir módulo →"
+            : "Crear plantilla →"}
       </Link>
     </GlassCard>
   );
