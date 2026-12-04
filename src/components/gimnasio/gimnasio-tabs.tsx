@@ -482,7 +482,9 @@ export function GimnasioTabs({
             <p className="silk">sesión en vivo</p>
             {sessionIsFree ? (
               <p className="text-sm text-muted-foreground border border-dashed border-border rounded-xl px-3 py-2">
-                Esta sesión no usa una plantilla. Registra series a la derecha.
+                {loggableExercises.length === 0
+                  ? "Esta sesión no usa una plantilla. Aún no tienes ejercicios; créalos en Plantillas para registrar series."
+                  : "Esta sesión no usa una plantilla. Registra series a la derecha."}
               </p>
             ) : activeSession && planExercises.length === 0 ? (
               <p className="text-sm text-muted-foreground border border-dashed border-border rounded-xl px-3 py-2">
@@ -640,6 +642,18 @@ export function GimnasioTabs({
               variant="pri"
               className="w-full"
               disabled={!activeSession || !effectiveExerciseId}
+              title={
+                !activeSession
+                  ? "Inicia una sesión para registrar series"
+                  : !effectiveExerciseId
+                    ? "Crea ejercicios en Plantillas para registrar series"
+                    : undefined
+              }
+              aria-label={
+                !activeSession || !effectiveExerciseId
+                  ? "Registrar serie, deshabilitado: no hay ejercicios"
+                  : "Registrar serie"
+              }
               onClick={() => void logSet()}
             >
               Registrar serie
