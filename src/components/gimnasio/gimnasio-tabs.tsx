@@ -39,6 +39,7 @@ import { useClientNow } from "@/lib/use-client-time";
 import { useRouter } from "next/navigation";
 import { confirmDelete } from "@/lib/feedback";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/lucare/empty-state";
 
 const WEEKDAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
@@ -666,6 +667,12 @@ export function GimnasioTabs({
         <div className="grid gap-4 lg:grid-cols-2">
           <GlassCard className="p-4 space-y-2">
             <p className="silk">plantillas y catálogo</p>
+            {templates.length === 0 ? (
+              <EmptyState
+                title="Aún no tienes plantillas"
+                description="Crea una a la derecha."
+              />
+            ) : null}
             <ul className="text-sm space-y-3">
               {templates.map((t) => (
                 <li key={t.id} className="border-b border-border pb-2">
@@ -814,19 +821,25 @@ export function GimnasioTabs({
               <form className="space-y-3" onSubmit={(e) => void saveExercise(e)}>
                 <div>
                   <Label>Plantilla</Label>
-                  <select
-                    className="w-full h-10 rounded-md border border-border bg-surface px-3 text-sm"
-                    value={exForm.template_id}
-                    onChange={(e) =>
-                      setExForm((f) => ({ ...f, template_id: e.target.value }))
-                    }
-                  >
-                    {templates.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
+                  {templates.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      Crea una plantilla primero.
+                    </p>
+                  ) : (
+                    <select
+                      className="w-full h-10 rounded-md border border-border bg-surface px-3 text-sm"
+                      value={exForm.template_id}
+                      onChange={(e) =>
+                        setExForm((f) => ({ ...f, template_id: e.target.value }))
+                      }
+                    >
+                      {templates.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <div>
                   <Label>Nombre</Label>
@@ -865,7 +878,15 @@ export function GimnasioTabs({
                   />
                 </div>
                 <div className="flex gap-2">
-                  <LcButton type="submit" variant="pri" className="flex-1">
+                  <LcButton
+                    type="submit"
+                    variant="pri"
+                    className="flex-1"
+                    disabled={!exForm.template_id}
+                    title={
+                      !exForm.template_id ? "Crea una plantilla primero" : undefined
+                    }
+                  >
                     {editExId ? "Actualizar" : "Añadir"}
                   </LcButton>
                   {editExId && (
