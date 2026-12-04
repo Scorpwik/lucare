@@ -126,7 +126,12 @@ export async function getDailyInsight(options?: {
   }
 
   if (!options?.force) {
-    const cached = await fetchCachedInsight(userId, insightDate);
+    let cached: AiDailyInsight | null = null;
+    try {
+      cached = await fetchCachedInsight(userId, insightDate);
+    } catch (err) {
+      console.error("[ai:insight] caché", err);
+    }
     // Un insight demo en caché no debe ocultar la IA en vivo cuando ya hay clave configurada.
     if (cached && !(cached.is_demo && aiConfigured())) {
       return {
@@ -162,7 +167,11 @@ export async function getDailyInsight(options?: {
     isDemo = true;
   }
 
-  await storeInsight(userId, insightDate, content, isDemo);
+  try {
+    await storeInsight(userId, insightDate, content, isDemo);
+  } catch (err) {
+    console.error("[ai:insight] store", err);
+  }
 
   return { content, insightDate, isDemo, cached: false };
 }

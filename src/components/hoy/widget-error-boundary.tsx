@@ -23,8 +23,15 @@ export class WidgetErrorBoundary extends React.Component<Props, State> {
   render() {
     if (this.state.failed) {
       return (
-        <div className="rounded-[var(--r)] border border-dashed border-border p-4 text-sm text-muted-foreground bg-surface/50">
-          No se pudo cargar «{this.props.name}». Reintenta recargar la página.
+        <div className="rounded-[var(--r)] border border-dashed border-border p-4 text-sm text-muted-foreground bg-surface/50 space-y-2">
+          <p>No se pudo cargar «{this.props.name}».</p>
+          <button
+            type="button"
+            className="text-xs font-mono underline"
+            onClick={() => this.setState({ failed: false })}
+          >
+            Reintentar
+          </button>
         </div>
       );
     }
