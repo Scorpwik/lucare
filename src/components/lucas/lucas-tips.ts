@@ -1,19 +1,20 @@
 "use client";
 
 import { getDemoState } from "@/lib/demo-store";
-import { clientGetSunscreenSettings } from "@/lib/data/sunscreen-client";
 import { isDemoModeClient } from "@/lib/env";
 import {
   formatCountdownMs,
-  sunscreenDueNow,
+  sunscreenDueAtFromLast,
+  sunscreenIsDue,
 } from "@/lib/sunscreen";
+import type { UserSunscreenSettings } from "@/lib/types";
 
 export type LucasTip = { text: string; source: "data" | "static" };
 
 const STATIC_BY_PREFIX: Record<string, string[]> = {
   "/hoy": [
-    "Toca casi cualquier parte de una tarjeta para abrir esa sección (los botones siguen funcionando).",
-    "En Personalizar puedes cambiar ancho (1–3), alto y orden de los widgets.",
+    "Toca una tarjeta para abrir su sección. Saludo abre Ajustes; los botones internos siguen funcionando.",
+    "En Personalizar usa 1/2/3, Alto y las flechas para tamaño y orden. El ⋮⋮ arrastra.",
   ],
   "/asistente": [
     "Pregunta por sueño, gym o agenda; uso tus datos locales.",
@@ -29,7 +30,7 @@ const STATIC_BY_PREFIX: Record<string, string[]> = {
   ],
   "/gimnasio": [
     "Inicia una sesión y registra series al vuelo.",
-    "El widget de Hoy muestra volumen semanal.",
+    "El volumen semanal aparece en Progreso cuando cierras sesiones.",
   ],
   "/cuerpo": [
     "Registra peso y composición cuando puedas.",
@@ -61,7 +62,7 @@ function matchPrefix(pathname: string): string {
 function dataTipForPath(
   pathname: string,
   now: Date,
-  options?: { gymSessionActive?: boolean },
+  options?: { gymSessionActive?: boolean; sunscreen?: UserSunscreenSettings | null },
 ): LucasTip | null {
   const prefix = matchPrefix(pathname);
   if (isDemoModeClient() && (prefix === "/hoy" || prefix === "/agenda")) {
@@ -88,20 +89,24 @@ function dataTipForPath(
     return { text: "Tienes una sesión activa. Registra series o finaliza cuando termines.", source: "data" };
   }
   if (prefix === "/cuidado-personal" || prefix === "/hoy") {
-    try {
-      const spf = isDemoModeClient() ? clientGetSunscreenSettings() : clientGetSunscreenSettings();
-      if (spf.last_applied_at && spf.next_due_at) {
-        if (sunscreenDueNow(spf.next_due_at, now)) {
-          return { text: "Toca reaplicar bloqueador solar.", source: "data" };
-        }
-        const ms = new Date(spf.next_due_at).getTime() - now.getTime();
-        return {
-          text: `Reaplica SPF en ${formatCountdownMs(ms)}.`,
-          source: "data",
-        };
+    const spf = options?.sunscreen;
+    if (spf?.last_applied_at) {
+      if (sunscreenIsDue(spf, now)) {
+        return { text: "Toca reaplicar bloqueador solar.", source: "data" };
       }
-    } catch {
-      /* ignore */
+      const dueAt = sunscreenDueAtFromLast(
+        spf.last_applied_at,
+        spf.reapply_interval_minutes,
+      );
+      if (dueAt) {
+        const ms = dueAt.getTime() - now.getTime();
+        if (ms > 0) {
+          return {
+            text: `Reaplica SPF en ${formatCountdownMs(ms)}.`,
+            source: "data",
+          };
+        }
+      }
     }
   }
   return null;
@@ -110,7 +115,7 @@ function dataTipForPath(
 export function tipsForPath(
   pathname: string,
   now = new Date(),
-  options?: { gymSessionActive?: boolean },
+  options?: { gymSessionActive?: boolean; sunscreen?: UserSunscreenSettings | null },
 ): LucasTip[] {
   const prefix = matchPrefix(pathname);
   let staticList = [...(STATIC_BY_PREFIX[prefix] ?? STATIC_BY_PREFIX["/hoy"])];
