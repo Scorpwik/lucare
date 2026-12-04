@@ -12,8 +12,8 @@ export type LucasTip = { text: string; source: "data" | "static" };
 
 const STATIC_BY_PREFIX: Record<string, string[]> = {
   "/hoy": [
-    "Tu panel resume el día — toca una tarjeta para ir a esa sección.",
-    "Personalizar te deja ordenar widgets a tu gusto.",
+    "Toca casi cualquier parte de una tarjeta para abrir esa sección (los botones siguen funcionando).",
+    "En Personalizar puedes cambiar ancho (1–3), alto y orden de los widgets.",
   ],
   "/asistente": [
     "Pregunta por sueño, gym o agenda; uso tus datos locales.",
@@ -28,7 +28,7 @@ const STATIC_BY_PREFIX: Record<string, string[]> = {
     "Los recordatorios respetan tu ventana activa.",
   ],
   "/gimnasio": [
-    "Empieza una sesión y registra series al vuelo.",
+    "Inicia una sesión y registra series al vuelo.",
     "El widget de Hoy muestra volumen semanal.",
   ],
   "/cuerpo": [
@@ -44,7 +44,7 @@ const STATIC_BY_PREFIX: Record<string, string[]> = {
     "Revisa patrones en la misma vista.",
   ],
   "/agenda": [
-    "Conecta Google o Notion para deberes.",
+    "Sincroniza Google o Notion en Ajustes si hace falta actualizar.",
     "Las tareas pendientes aparecen en Hoy.",
   ],
   "/ajustes": [
@@ -58,9 +58,13 @@ function matchPrefix(pathname: string): string {
   return keys.find((k) => pathname === k || pathname.startsWith(`${k}/`)) ?? "/hoy";
 }
 
-function dataTipForPath(pathname: string, now: Date): LucasTip | null {
+function dataTipForPath(
+  pathname: string,
+  now: Date,
+  options?: { gymSessionActive?: boolean },
+): LucasTip | null {
   const prefix = matchPrefix(pathname);
-  if (prefix === "/hoy" || prefix === "/agenda") {
+  if (isDemoModeClient() && (prefix === "/hoy" || prefix === "/agenda")) {
     const s = getDemoState();
     const pendingTasks = s.tasks.filter((t) => !t.completed).length;
     const nextEvent = [...s.externalEvents].sort((a, b) =>
@@ -80,16 +84,13 @@ function dataTipForPath(pathname: string, now: Date): LucasTip | null {
       return { text: `${pendingTasks} deber(es) pendiente(s) en demo.`, source: "data" };
     }
   }
-  if (prefix === "/gimnasio") {
-    const s = getDemoState();
-    if (s.activeWorkoutSessionId) {
-      return { text: "Tienes una sesión de gym activa. ¡Sigue con las series!", source: "data" };
-    }
+  if (prefix === "/gimnasio" && options?.gymSessionActive) {
+    return { text: "Tienes una sesión activa. Registra series o finaliza cuando termines.", source: "data" };
   }
   if (prefix === "/cuidado-personal" || prefix === "/hoy") {
     try {
       const spf = isDemoModeClient() ? clientGetSunscreenSettings() : clientGetSunscreenSettings();
-      if (spf.next_due_at) {
+      if (spf.last_applied_at && spf.next_due_at) {
         if (sunscreenDueNow(spf.next_due_at, now)) {
           return { text: "Toca reaplicar bloqueador solar.", source: "data" };
         }
@@ -106,10 +107,17 @@ function dataTipForPath(pathname: string, now: Date): LucasTip | null {
   return null;
 }
 
-export function tipsForPath(pathname: string, now = new Date()): LucasTip[] {
+export function tipsForPath(
+  pathname: string,
+  now = new Date(),
+  options?: { gymSessionActive?: boolean },
+): LucasTip[] {
   const prefix = matchPrefix(pathname);
-  const staticList = STATIC_BY_PREFIX[prefix] ?? STATIC_BY_PREFIX["/hoy"];
-  const data = isDemoModeClient() ? dataTipForPath(pathname, now) : null;
+  let staticList = [...(STATIC_BY_PREFIX[prefix] ?? STATIC_BY_PREFIX["/hoy"])];
+  if (prefix === "/gimnasio" && options?.gymSessionActive) {
+    staticList = staticList.filter((t) => !t.toLowerCase().includes("inicia una sesión"));
+  }
+  const data = dataTipForPath(pathname, now, options);
   const tips: LucasTip[] = data ? [data] : [];
   for (const t of staticList) tips.push({ text: t, source: "static" });
   return tips.length ? tips : [{ text: "¡Hola! Soy Lucas, tu compañero en LuCare.", source: "static" }];

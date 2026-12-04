@@ -13,6 +13,7 @@ import {
   type LucasPosition,
 } from "@/components/lucas/lucas-storage";
 import { tipsForPath } from "@/components/lucas/lucas-tips";
+import { clientGetActiveSession } from "@/lib/data/gym-client";
 import { LcButton } from "@/components/lucare/lc-button";
 import { ChevronRight, Minimize2, X } from "lucide-react";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -20,11 +21,17 @@ import { useMediaQuery } from "@/lib/use-media-query";
 const COMPANION_EVENT = "lucare-lucas-visibility";
 const ZERO_OFFSET: LucasPosition = { dx: 0, dy: 0 };
 
-const ANCHOR_CLASS =
-  "fixed z-20 right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+150px)] lg:right-6 lg:bottom-6";
+const ANCHOR_BASE =
+  "fixed z-20 right-3 lg:right-6 max-w-[min(260px,calc(100vw-24px))]";
 
 export function LucasCompanion() {
   const pathname = usePathname() ?? "/hoy";
+  const anchorBottom =
+    pathname.startsWith("/agenda") ||
+    pathname.startsWith("/ajustes") ||
+    pathname.startsWith("/mente")
+      ? "bottom-[calc(env(safe-area-inset-bottom,0px)+13rem)] lg:bottom-28"
+      : "bottom-[calc(env(safe-area-inset-bottom,0px)+9rem)] lg:bottom-8";
   const isMobile = useMediaQuery("(max-width: 1023px)");
   const [hydrated, setHydrated] = React.useState(false);
   const [visible, setVisible] = React.useState(true);
@@ -119,7 +126,7 @@ export function LucasCompanion() {
     return (
       <button
         type="button"
-        className={`${ANCHOR_CLASS} size-11 rounded-full border border-border bg-glass shadow-[var(--shadow-3)] flex items-center justify-center`}
+        className={`${ANCHOR_BASE} ${anchorBottom} size-11 rounded-full border border-border bg-glass shadow-[var(--shadow-3)] flex items-center justify-center`}
         style={transformStyle}
         aria-label="Mostrar a Lucas"
         onClick={() => {
@@ -136,7 +143,7 @@ export function LucasCompanion() {
     <div
       ref={boxRef}
       data-lucas-companion
-      className={`${ANCHOR_CLASS} flex flex-col items-end gap-2 pointer-events-auto w-[min(280px,calc(100vw-32px))]`}
+      className={`${ANCHOR_BASE} ${anchorBottom} flex flex-col items-end gap-2 pointer-events-auto`}
       style={transformStyle}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -169,23 +176,40 @@ export function LucasCompanion() {
 function LucasTipRotator({ pathname }: { pathname: string }) {
   const [dismissed, setDismissed] = React.useState(false);
   const [tipIndex, setTipIndex] = React.useState(0);
-  const tips = React.useMemo(() => tipsForPath(pathname), [pathname]);
+  const gymSessionActive = Boolean(clientGetActiveSession());
+  const tips = React.useMemo(
+    () => tipsForPath(pathname, new Date(), { gymSessionActive }),
+    [pathname, gymSessionActive],
+  );
   const tip = tips[tipIndex % tips.length];
+
+  const advance = React.useCallback(() => {
+    setTipIndex((i) => {
+      if (tips.length <= 1) return i;
+      let next = (i + 1) % tips.length;
+      let guard = 0;
+      while (tips[next]?.text === tips[i % tips.length]?.text && guard < tips.length) {
+        next = (next + 1) % tips.length;
+        guard += 1;
+      }
+      return next;
+    });
+  }, [tips]);
 
   React.useEffect(() => {
     const id = window.setInterval(() => {
       if (document.hidden) return;
-      setTipIndex((i) => i + 1);
+      advance();
     }, 20_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [advance]);
 
   if (dismissed) return null;
 
   return (
     <LucasTipBubble
       tip={tip.text}
-      onNext={() => setTipIndex((i) => i + 1)}
+      onNext={advance}
       onClose={() => setDismissed(true)}
     />
   );
