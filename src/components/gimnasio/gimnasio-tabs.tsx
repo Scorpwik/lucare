@@ -515,25 +515,32 @@ export function GimnasioTabs({
               </LcButton>
             )}
 
-            <div
-              className="mx-auto mt-4 relative w-36 h-36 rounded-full border border-border shadow-[var(--shadow-2)] flex items-center justify-center bg-surface"
-              aria-label="Temporizador de descanso"
-            >
-              <MotionRing pct={restPct} />
-              <span className="font-mono text-2xl tabular-nums z-10">{restLeft}s</span>
-            </div>
-            <div className="flex justify-center gap-2">
-              <LcButton
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={restLeft <= 0}
-                onClick={() => setRestLeft(0)}
-              >
-                Saltar descanso
-              </LcButton>
-            </div>
-            <p className="text-xs font-mono text-muted-foreground text-center">descanso</p>
+            {activeSession ? (
+              <>
+                <div
+                  className="mx-auto mt-4 relative w-28 h-28 rounded-full border border-border shadow-[var(--shadow-2)] flex items-center justify-center bg-surface"
+                  aria-label="Temporizador de descanso"
+                >
+                  <MotionRing pct={restPct} />
+                  <span className="font-mono text-xl tabular-nums z-10">{restLeft}s</span>
+                </div>
+                <div className="flex justify-center gap-2">
+                  <LcButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={restLeft <= 0}
+                    onClick={() => setRestLeft(0)}
+                  >
+                    Saltar descanso
+                  </LcButton>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground mt-2">
+                Inicia una sesión para usar el temporizador de descanso.
+              </p>
+            )}
 
             {activeSessionSets.length > 0 && (
               <ul className="text-xs font-mono space-y-1 border-t border-border pt-3">
