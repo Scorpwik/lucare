@@ -24,6 +24,27 @@ export function sunscreenDueNow(nextDueAt: string | null, now = new Date()): boo
   return !Number.isNaN(t) && t <= now.getTime();
 }
 
+/** Fuente de verdad: última aplicación + intervalo (ignora next_due_at obsoleto). */
+export function sunscreenDueAtFromLast(
+  lastAppliedAt: string | null,
+  intervalMinutes: number,
+): Date | null {
+  return computeSunscreenNextDue(lastAppliedAt, intervalMinutes);
+}
+
+export function sunscreenIsDue(settings: {
+  last_applied_at: string | null;
+  reapply_interval_minutes: number;
+}, now = new Date()): boolean {
+  if (!settings.last_applied_at) return false;
+  const dueAt = sunscreenDueAtFromLast(
+    settings.last_applied_at,
+    settings.reapply_interval_minutes,
+  );
+  if (!dueAt) return false;
+  return dueAt.getTime() <= now.getTime();
+}
+
 export function formatCountdownMs(ms: number): string {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(totalSec / 3600);
