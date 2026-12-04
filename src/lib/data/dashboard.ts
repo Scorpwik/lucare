@@ -23,7 +23,11 @@ export async function fetchDashboardWidgets(): Promise<DashboardWidget[]> {
     .order("sort_order");
 
   if (error) throw error;
-  return (data ?? []) as DashboardWidget[];
+  return (data ?? []).map((row) => ({
+    ...(row as DashboardWidget),
+    col_span: (row as DashboardWidget).col_span ?? 0,
+    row_span: (row as DashboardWidget).row_span ?? 1,
+  }));
 }
 
 export async function updateWidgetVisibility(
@@ -70,6 +74,8 @@ export async function addDashboardWidget(widgetKey: WidgetKey): Promise<void> {
         widget_key: widgetKey,
         visible: true,
         sort_order: maxOrder + 1,
+        col_span: 0,
+        row_span: 1,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       });
@@ -98,9 +104,64 @@ export async function addDashboardWidget(widgetKey: WidgetKey): Promise<void> {
       widget_key: widgetKey,
       visible: true,
       sort_order: nextOrder,
+      col_span: 0,
+      row_span: 1,
     },
     { onConflict: "user_id,widget_key" },
   );
+  if (error) throw error;
+}
+
+export async function updateWidgetLayout(
+  widgetKey: WidgetKey,
+  patch: { col_span?: number; row_span?: number },
+): Promise<void> {
+  if (isDemoMode()) {
+    const state = getServerDemoState();
+    state.widgets = state.widgets.map((w) =>
+      w.widget_key === widgetKey
+        ? {
+            ...w,
+            ...patch,
+            updated_at: new Date().toISOString(),
+          }
+        : w,
+    );
+    return;
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const { error } = await supabase
+    .from("dashboard_widgets")
+    .update(patch)
+    .eq("user_id", user.id)
+    .eq("widget_key", widgetKey);
+  if (error) throw error;
+}
+
+export async function removeDashboardWidget(widgetKey: WidgetKey): Promise<void> {
+  if (isDemoMode()) {
+    const state = getServerDemoState();
+    state.widgets = state.widgets.filter((w) => w.widget_key !== widgetKey);
+    return;
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const { error } = await supabase
+    .from("dashboard_widgets")
+    .delete()
+    .eq("user_id", user.id)
+    .eq("widget_key", widgetKey);
   if (error) throw error;
 }
 

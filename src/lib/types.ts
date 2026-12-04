@@ -78,6 +78,10 @@ export interface DashboardWidget {
   widget_key: WidgetKey;
   visible: boolean;
   sort_order: number;
+  /** 0 = ancho por defecto del catálogo; 1–3 columnas lógicas. */
+  col_span: number;
+  /** 1 = compacto; 2 = alto. */
+  row_span: number;
   created_at: string;
   updated_at: string;
 }
