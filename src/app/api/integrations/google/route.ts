@@ -58,6 +58,18 @@ export async function POST() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
 
-  const result = await syncGoogleCalendarForUser(user.id);
-  return NextResponse.json(result);
+  try {
+    const result = await syncGoogleCalendarForUser(user.id);
+    if (!result.ok) {
+      return NextResponse.json(result, { status: result.error ? 502 : 500 });
+    }
+    return NextResponse.json(result);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Error de sync";
+    console.error("[google:sync]", message);
+    return NextResponse.json(
+      { provider: "google_calendar", ok: false, count: 0, error: message },
+      { status: 500 },
+    );
+  }
 }

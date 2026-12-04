@@ -123,12 +123,35 @@ export function IntegrationPanel({ initial }: Props) {
   const syncAll = async () => {
     setBusy("all");
     try {
-      await Promise.all([
+      const [googleRes, notionRes] = await Promise.all([
         fetch("/api/integrations/google", { method: "POST" }),
         fetch("/api/integrations/notion", { method: "POST" }),
       ]);
+      const google = (await googleRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        count?: number;
+      };
+      const notion = (await notionRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        count?: number;
+      };
       await refreshStatuses();
-      toast.success("Sincronización solicitada");
+      const errors: string[] = [];
+      if (!googleRes.ok || google.ok === false) {
+        errors.push(friendlyError(google.error, "Google: error al sincronizar"));
+      }
+      if (!notionRes.ok || notion.ok === false) {
+        errors.push(friendlyError(notion.error, "Notion: error al sincronizar"));
+      }
+      if (errors.length === 1) toast.error(errors[0]);
+      else if (errors.length > 1) toast.error(errors.join(" · "));
+      else {
+        toast.success(
+          `Sincronizado: Google ${google.count ?? 0} · Notion ${notion.count ?? 0}`,
+        );
+      }
       router.refresh();
     } catch (e) {
       toast.error(friendlyError(e));
@@ -138,7 +161,7 @@ export function IntegrationPanel({ initial }: Props) {
   };
 
   return (
-    <GlassCard className="p-4 space-y-4">
+    <GlassCard className="p-4 space-y-4 pb-28 lg:pb-4">
       <div className="flex items-center justify-between gap-2">
         <p className="silk">integraciones · agenda</p>
         <LcButton

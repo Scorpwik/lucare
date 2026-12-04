@@ -57,7 +57,17 @@ export async function syncGoogleCalendarForUser(userId: string): Promise<SyncRes
     }
   }
 
-  const access = await getValidGoogleAccessToken(userId);
+  let access: string | null;
+  try {
+    access = await getValidGoogleAccessToken(userId);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Error al leer tokens";
+    await upsertCalendarLink(userId, "google_calendar", {
+      status: "error",
+      metadata: { last_error: message },
+    });
+    return { provider: "google_calendar", ok: false, count: 0, error: message };
+  }
   if (!access) {
     await upsertCalendarLink(userId, "google_calendar", {
       status: "disconnected",
