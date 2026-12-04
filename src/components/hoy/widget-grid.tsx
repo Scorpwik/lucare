@@ -6,7 +6,7 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  closestCorners,
+  closestCenter,
   pointerWithin,
   rectIntersection,
   useSensor,
@@ -75,11 +75,15 @@ const compactKeyboardCoordinates: KeyboardCoordinateGetter = (
 };
 
 const pointerFirstCollision: CollisionDetection = (args) => {
-  const pointerHits = pointerWithin(args);
+  const rest = {
+    ...args,
+    droppableContainers: args.droppableContainers.filter((c) => c.id !== args.active.id),
+  };
+  const pointerHits = pointerWithin(rest);
   if (pointerHits.length > 0) return pointerHits;
-  const intersections = rectIntersection(args);
+  const intersections = rectIntersection(rest);
   if (intersections.length > 0) return intersections;
-  return closestCorners(args);
+  return closestCenter(rest);
 };
 
 function normalizeWidget(w: DashboardWidget): DashboardWidget {
@@ -118,7 +122,8 @@ function SortableTile({
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition,
-    opacity: isDragging ? 0.35 : 1,
+    opacity: isDragging ? 0.2 : 1,
+    pointerEvents: isDragging ? "none" : undefined,
   };
 
   const toolbar = (
@@ -262,6 +267,7 @@ function WidgetGridBody({
   overlayWidth,
   onDragStart,
   onDragEnd,
+  onDragCancel,
   onRemove,
   onResize,
   onMove,
@@ -277,6 +283,7 @@ function WidgetGridBody({
   overlayWidth: number | null;
   onDragStart: (event: DragStartEvent) => void;
   onDragEnd: (event: DragEndEvent) => void;
+  onDragCancel: () => void;
   onRemove: (key: WidgetKey) => void;
   onResize: (key: WidgetKey, patch: { col_span?: number; row_span?: number }) => void;
   onMove: (key: WidgetKey, dir: -1 | 1) => void;
@@ -322,6 +329,7 @@ function WidgetGridBody({
       collisionDetection={pointerFirstCollision}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
+      onDragCancel={onDragCancel}
     >
       <SortableContext items={orderedKeys} strategy={rectSortingStrategy}>
         {grid}
@@ -409,16 +417,19 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
     setActiveKey(null);
     setOverlayWidth(null);
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
+    if (!over) return;
     const oldIndex = orderedKeys.indexOf(active.id as WidgetKey);
     const newIndex = orderedKeys.indexOf(over.id as WidgetKey);
-    if (oldIndex < 0 || newIndex < 0) return;
+    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
     const next = arrayMove(orderedKeys, oldIndex, newIndex);
+    applyOrder(next);
     setSaving(true);
     void clientReorderWidgets(next)
       .then(() => {
         if (demo) setWidgets(clientGetWidgets().map(normalizeWidget));
-        else applyOrder(next);
+      })
+      .catch(() => {
+        applyOrder(orderedKeys);
       })
       .finally(() => setSaving(false));
   };
@@ -532,6 +543,10 @@ export function WidgetGrid({ childrenMap, initialWidgets, personalize }: Props) 
           overlayWidth={overlayWidth}
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}
+          onDragCancel={() => {
+            setActiveKey(null);
+            setOverlayWidth(null);
+          }}
           onRemove={removeFromPanel}
           onResize={resizeWidget}
           onMove={moveWidget}
