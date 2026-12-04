@@ -41,7 +41,11 @@ export async function fetchUserDisplayName(): Promise<string> {
     .maybeSingle();
 
   const fromProfile = profile?.display_name?.trim();
-  if (fromProfile) return fromProfile;
+  const emailLocal = user.email?.split("@")[0]?.trim().toLowerCase() ?? "";
+  const looksLikeEmail =
+    fromProfile?.includes("@") ||
+    (fromProfile && fromProfile.toLowerCase() === emailLocal);
+  if (fromProfile && !looksLikeEmail) return fromProfile;
 
   const fromMeta = nameFromMetadata(user.user_metadata as Record<string, unknown> | undefined);
   if (fromMeta) return fromMeta;
