@@ -185,6 +185,7 @@ export function MentePanel({ initialMoods, initialJournal }: Props) {
         <Field label="Estado (1–5)">
           <Input
             type="range"
+            className="lc-range w-full"
             min={1}
             max={5}
             value={mood}
@@ -195,6 +196,7 @@ export function MentePanel({ initialMoods, initialJournal }: Props) {
         <Field label="Estrés (1–5)">
           <Input
             type="range"
+            className="lc-range w-full"
             min={1}
             max={5}
             value={stress}

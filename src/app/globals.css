@@ -393,6 +393,13 @@ body::after {
   }
 }
 
+input[type="range"].lc-range {
+  accent-color: var(--primary);
+  height: 0.35rem;
+  border-radius: var(--pill);
+  background: color-mix(in srgb, var(--muted) 70%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

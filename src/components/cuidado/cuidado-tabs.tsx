@@ -62,8 +62,10 @@ export function CuidadoTabs({
     title: "",
     provider: "",
     location: "",
-    starts_at: "",
-    ends_at: "",
+    start_date: "",
+    start_time: "",
+    end_date: "",
+    end_time: "",
     notes: "",
     reminder_enabled: true,
     reminder_minutes_before: 60,
@@ -174,18 +176,30 @@ export function CuidadoTabs({
       title: "",
       provider: "",
       location: "",
-      starts_at: "",
-      ends_at: "",
+      start_date: "",
+      start_time: "",
+      end_date: "",
+      end_time: "",
       notes: "",
       reminder_enabled: true,
       reminder_minutes_before: 60,
     });
   };
 
+  const toIsoEc = (date: string, time: string) =>
+    new Date(`${date}T${time || "09:00"}:00-05:00`).toISOString();
+
   const saveAppt = async (e: React.FormEvent) => {
     e.preventDefault();
-    const starts = new Date(apptForm.starts_at).toISOString();
-    const ends = apptForm.ends_at ? new Date(apptForm.ends_at).toISOString() : null;
+    if (!apptForm.start_date) {
+      toast.error("Indica la fecha de la cita");
+      return;
+    }
+    const starts = toIsoEc(apptForm.start_date, apptForm.start_time || "09:00");
+    const ends =
+      apptForm.end_date && apptForm.end_time
+        ? toIsoEc(apptForm.end_date, apptForm.end_time)
+        : null;
     const saved = await clientUpsertAppointment(editApptId, {
       title: apptForm.title,
       provider: apptForm.provider || null,
@@ -240,12 +254,42 @@ export function CuidadoTabs({
 
   const startEditAppt = (a: MedicalAppointment) => {
     setEditApptId(a.id);
+    const startLocal = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Guayaquil",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(a.starts_at));
+    const startTime = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "America/Guayaquil",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(a.starts_at));
+    let endDate = "";
+    let endTime = "";
+    if (a.ends_at) {
+      endDate = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Guayaquil",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date(a.ends_at));
+      endTime = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "America/Guayaquil",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date(a.ends_at));
+    }
     setApptForm({
       title: a.title,
       provider: a.provider ?? "",
       location: a.location ?? "",
-      starts_at: a.starts_at.slice(0, 16),
-      ends_at: a.ends_at ? a.ends_at.slice(0, 16) : "",
+      start_date: startLocal,
+      start_time: startTime,
+      end_date: endDate,
+      end_time: endTime,
       notes: a.notes ?? "",
       reminder_enabled: a.reminder_enabled,
       reminder_minutes_before: a.reminder_minutes_before ?? 60,
@@ -392,8 +436,14 @@ export function CuidadoTabs({
 
       {tab === "medicamentos" && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <GlassCard className="p-4 space-y-2">
+          <GlassCard className="p-4 space-y-2 min-h-0">
             <p className="silk">activos</p>
+            {meds.length === 0 ? (
+              <EmptyState
+                title="Sin medicamentos"
+                description="Añade uno con el formulario de la derecha."
+              />
+            ) : null}
             {meds.map((m) => (
               <div key={m.id} className="border-b border-border pb-2 text-sm">
                 <p className="font-medium">
@@ -451,6 +501,9 @@ export function CuidadoTabs({
           <GlassCard className="p-4">
             <p className="silk mb-3">próximas citas</p>
             <ul className="space-y-3 text-sm">
+              {appts.length === 0 ? (
+                <EmptyState title="Sin citas" description="Programa una cita con el formulario." />
+              ) : null}
               {appts.map((a) => (
                 <li key={a.id} className="flex flex-col gap-1 border-b border-border pb-2">
                   <div className="flex justify-between gap-2">
@@ -506,24 +559,54 @@ export function CuidadoTabs({
                   onChange={(e) => setApptForm((f) => ({ ...f, location: e.target.value }))}
                 />
               </div>
-              <div>
-                <Label htmlFor="a-start">Inicio</Label>
-                <Input
-                  id="a-start"
-                  type="datetime-local"
-                  required
-                  value={apptForm.starts_at}
-                  onChange={(e) => setApptForm((f) => ({ ...f, starts_at: e.target.value }))}
-                />
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label htmlFor="a-start-date">Fecha</Label>
+                  <Input
+                    id="a-start-date"
+                    type="date"
+                    required
+                    lang="es-EC"
+                    value={apptForm.start_date}
+                    onInvalid={onSpanishRequiredInvalid}
+                    onChange={(e) => {
+                      clearSpanishFieldValidity(e);
+                      setApptForm((f) => ({ ...f, start_date: e.target.value }));
+                    }}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="a-start-time">Hora</Label>
+                  <Input
+                    id="a-start-time"
+                    type="time"
+                    lang="es-EC"
+                    value={apptForm.start_time}
+                    onChange={(e) => setApptForm((f) => ({ ...f, start_time: e.target.value }))}
+                  />
+                </div>
               </div>
-              <div>
-                <Label htmlFor="a-end">Fin (opcional)</Label>
-                <Input
-                  id="a-end"
-                  type="datetime-local"
-                  value={apptForm.ends_at}
-                  onChange={(e) => setApptForm((f) => ({ ...f, ends_at: e.target.value }))}
-                />
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label htmlFor="a-end-date">Fin — fecha (opc.)</Label>
+                  <Input
+                    id="a-end-date"
+                    type="date"
+                    lang="es-EC"
+                    value={apptForm.end_date}
+                    onChange={(e) => setApptForm((f) => ({ ...f, end_date: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="a-end-time">Fin — hora</Label>
+                  <Input
+                    id="a-end-time"
+                    type="time"
+                    lang="es-EC"
+                    value={apptForm.end_time}
+                    onChange={(e) => setApptForm((f) => ({ ...f, end_time: e.target.value }))}
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2 items-center">
                 <Label>Recordatorio</Label>
@@ -596,10 +679,15 @@ function ReminderFields({
       {enabled && (
         <>
           <FieldRow label="Inicio">
-            <Input type="time" value={start} onChange={(e) => onStart(e.target.value)} />
+            <Input
+              type="time"
+              lang="es-EC"
+              value={start}
+              onChange={(e) => onStart(e.target.value)}
+            />
           </FieldRow>
           <FieldRow label="Fin">
-            <Input type="time" value={end} onChange={(e) => onEnd(e.target.value)} />
+            <Input type="time" lang="es-EC" value={end} onChange={(e) => onEnd(e.target.value)} />
           </FieldRow>
           <FieldRow label="Cada (min)">
             <Input
