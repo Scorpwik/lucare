@@ -16,9 +16,9 @@ type PendingItem = {
 function relativeDue(iso: string | null, now: Date): string {
   if (!iso) return "Sin fecha";
   const due = new Date(iso);
-  const diffDays = Math.round(
-    (due.getTime() - now.setHours(0, 0, 0, 0)) / 86_400_000,
-  );
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  const diffDays = Math.round((due.getTime() - start.getTime()) / 86_400_000);
   if (diffDays < 0) return `Atrasado ${Math.abs(diffDays)} d`;
   if (diffDays === 0) return "Hoy";
   if (diffDays === 1) return "Mañana";
