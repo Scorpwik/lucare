@@ -6,6 +6,7 @@ import { GlassCard } from "@/components/lucare/glass-card";
 import { LcButton } from "@/components/lucare/lc-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SpanishFileInput } from "@/components/lucare/spanish-file-input";
 import { CuerpoCharts } from "@/components/cuerpo/cuerpo-charts";
 import {
   clientDeleteBodyMetric,
@@ -125,8 +126,7 @@ export function CuerpoPanel({
     toast.success("Registro eliminado");
   };
 
-  const onPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const onPhoto = async (file: File | null) => {
     if (!file) return;
     const row = await clientUploadProgressPhoto(file, file.name);
     if (!row) {
@@ -135,7 +135,6 @@ export function CuerpoPanel({
     }
     setPhotos((p) => [row, ...p]);
     toast.success("Foto añadida");
-    e.target.value = "";
   };
 
   const removePhoto = async (id: string) => {
@@ -342,7 +341,11 @@ export function CuerpoPanel({
           <p className="silk mb-2">fotos de progreso</p>
           <Field>
             <Label htmlFor="photo">Subir imagen</Label>
-            <Input id="photo" type="file" accept="image/*" onChange={onPhoto} />
+            <SpanishFileInput
+              id="photo"
+              accept="image/*"
+              onChange={(file) => void onPhoto(file)}
+            />
           </Field>
           <div className="grid grid-cols-3 gap-2">
             {photos.length === 0 ? (
