@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { friendlyError } from "@/lib/feedback";
 import { toast } from "sonner";
 import { Upload } from "lucide-react";
+import { SpanishFileInput } from "@/components/lucare/spanish-file-input";
 
 type PreviewPayload = {
   source: HealthSampleSource;
@@ -130,13 +131,11 @@ export function HealthImportPanel() {
           <Label htmlFor="health-file" className="text-xs font-mono text-muted-foreground">
             Archivo
           </Label>
-          <input
+          <SpanishFileInput
             id="health-file"
-            type="file"
             accept=".csv,.zip,text/csv,application/zip"
-            className="mt-1 w-full text-xs"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
+            onChange={(next) => {
+              setFile(next);
               setPreview(null);
               setRows([]);
             }}
