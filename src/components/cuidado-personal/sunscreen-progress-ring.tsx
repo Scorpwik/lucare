@@ -5,9 +5,10 @@ type Props = {
   due: boolean;
   label: string | null;
   size?: number;
+  empty?: boolean;
 };
 
-export function SunscreenProgressRing({ progress, due, label, size = 72 }: Props) {
+export function SunscreenProgressRing({ progress, due, label, size = 72, empty }: Props) {
   const stroke = 5;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -45,7 +46,7 @@ export function SunscreenProgressRing({ progress, due, label, size = 72 }: Props
         />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-muted-foreground">
-        {due ? "!" : Math.round(progress * 100)}%
+        {empty ? "—" : due ? "!" : `${Math.round(progress * 100)}%`}
       </span>
     </div>
   );

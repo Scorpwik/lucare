@@ -13,8 +13,14 @@ export async function CuidadoPageContent() {
     fetchAppointments(),
   ]);
 
+  const dataKey = [
+    ...routines.map((r) => `${r.id}:${r.updated_at}`),
+    ...steps.map((s) => `${s.id}:${s.updated_at}`),
+  ].join("|");
+
   return (
     <CuidadoTabs
+      key={dataKey}
       routines={routines}
       steps={steps}
       medications={medications}

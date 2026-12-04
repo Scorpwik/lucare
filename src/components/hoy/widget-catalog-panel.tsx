@@ -2,18 +2,19 @@
 
 import type { DashboardWidget, WidgetKey } from "@/lib/types";
 import { ALL_WIDGET_KEYS, catalogEntry } from "@/lib/widget-catalog";
-import { clientAddWidget } from "@/lib/data/dashboard-client";
+import { clientAddWidget, clientRemoveWidget } from "@/lib/data/dashboard-client";
 import { LcButton } from "@/components/lucare/lc-button";
 import { Plus } from "lucide-react";
 
 type Props = {
   widgets: DashboardWidget[];
   onAdded: () => void;
+  onRemoved: () => void;
   saving: boolean;
   setSaving: (v: boolean) => void;
 };
 
-export function WidgetCatalogPanel({ widgets, onAdded, saving, setSaving }: Props) {
+export function WidgetCatalogPanel({ widgets, onAdded, onRemoved, saving, setSaving }: Props) {
   const registered = new Set(widgets.map((w) => w.widget_key));
   const missing = ALL_WIDGET_KEYS.filter((k) => !registered.has(k));
   const hidden = widgets.filter((w) => !w.visible);
@@ -25,10 +26,18 @@ export function WidgetCatalogPanel({ widgets, onAdded, saving, setSaving }: Prop
       .finally(() => setSaving(false));
   };
 
+  const remove = (key: WidgetKey) => {
+    if (!window.confirm("¿Quitar esta tarjeta de tu panel?")) return;
+    setSaving(true);
+    void clientRemoveWidget(key)
+      .then(onRemoved)
+      .finally(() => setSaving(false));
+  };
+
   return (
     <div className="border border-dashed border-border rounded-[var(--r)] p-4 space-y-4" aria-busy={saving}>
       <div>
-        <p className="silk text-xs mb-2">catálogo de widgets</p>
+        <p className="silk text-xs mb-2">catálogo de tarjetas</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
           {ALL_WIDGET_KEYS.map((key) => {
             const meta = catalogEntry(key);
@@ -57,7 +66,15 @@ export function WidgetCatalogPanel({ widgets, onAdded, saving, setSaving }: Prop
                       Añadir
                     </LcButton>
                   ) : isVisible ? (
-                    <p className="text-[10px] font-mono text-muted-foreground mt-1">en el panel</p>
+                    <LcButton
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 mt-1 px-2 text-xs"
+                      onClick={() => remove(key)}
+                    >
+                      Quitar
+                    </LcButton>
                   ) : (
                     <LcButton
                       type="button"
@@ -79,9 +96,11 @@ export function WidgetCatalogPanel({ widgets, onAdded, saving, setSaving }: Prop
       {(missing.length > 0 || hidden.length > 0) && (
         <p className="text-xs text-muted-foreground">
           {missing.length > 0
-            ? `${missing.length} widget(s) aún no están en tu cuenta — usa Añadir. `
+            ? `${missing.length} ${missing.length === 1 ? "tarjeta aún no está" : "tarjetas aún no están"} en el panel — pulsa Añadir. `
             : ""}
-          {hidden.length > 0 ? `${hidden.length} oculto(s) — restáuralos desde Mostrar o el icono en cada tarjeta.` : ""}
+          {hidden.length > 0
+            ? `${hidden.length} oculto${hidden.length === 1 ? "" : "s"} — pulsa Mostrar en el catálogo.`
+            : ""}
         </p>
       )}
     </div>

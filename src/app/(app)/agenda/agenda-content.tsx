@@ -24,7 +24,7 @@ export async function AgendaContent() {
 
       <div className="mt-4 xl:mt-0 space-y-4 xl:col-span-4">
         {upcomingTasks.length > 0 ? (
-          <GlassCard className="p-4">
+          <GlassCard id="deberes" className="p-4">
             <p className="silk mb-2">deberes próximos</p>
             <AgendaList entries={upcomingTasks} compact />
           </GlassCard>

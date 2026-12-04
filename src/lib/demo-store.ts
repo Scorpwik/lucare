@@ -73,18 +73,12 @@ function nowIso(): string {
 function defaultWidgets(): DashboardWidget[] {
   const keys: WidgetKey[] = [
     "saludo",
+    "agenda",
     "ia_insight",
     "bloqueador",
-    "rutina_am",
     "pastillas",
     "citas",
-    "gimnasio",
-    "cuerpo_resumen",
-    "sueno",
-    "habitos_racha",
-    "animo",
-    "cuidado_personal",
-    "agenda",
+    "rutina_am",
     "tareas",
   ];
   const t = nowIso();
@@ -94,6 +88,8 @@ function defaultWidgets(): DashboardWidget[] {
     widget_key,
     visible: true,
     sort_order,
+    col_span: 0,
+    row_span: 1,
     created_at: t,
     updated_at: t,
   }));
@@ -762,6 +758,8 @@ function mergeDemoState(partial: DemoState): DemoState {
           widget_key: "ia_insight" as const,
           visible: true,
           sort_order: 1,
+          col_span: 1,
+          row_span: 1,
           created_at: nowIso(),
           updated_at: nowIso(),
         },

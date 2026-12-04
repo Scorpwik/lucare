@@ -21,26 +21,28 @@ export function SaludoWidgetView({
   const now = useClientNow();
   const greeting = now ? spanishMorningGreeting(now) : "Buenos días.";
   const dateLabel = now
-    ? new Intl.DateTimeFormat("es-EC", {
-        timeZone: "America/Guayaquil",
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      }).format(now)
+    ? (() => {
+        const raw = new Intl.DateTimeFormat("es-EC", {
+          timeZone: "America/Guayaquil",
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        }).format(now);
+        const norm = raw.replace(/\sDe\s/g, " de ");
+        return norm.charAt(0).toUpperCase() + norm.slice(1);
+      })()
     : null;
 
   return (
-    <GlassCard className="p-4 sm:p-5 min-h-full" raised domain="default">
+    <GlassCard className="p-4 sm:p-4" raised domain="default">
       <div className="flex flex-col @md:flex-row @md:items-end @md:justify-between gap-4">
         <div className="min-w-0">
           <p className="silk mb-1">saludo · hoy</p>
           {dateLabel ? (
-            <p className="text-xs text-muted-foreground capitalize mb-2 hidden @md:block">
-              {dateLabel}
-            </p>
+            <p className="text-xs text-muted-foreground mb-2 hidden @md:block">{dateLabel}</p>
           ) : null}
-          <h2 className="font-dot font-black lc-display leading-[0.9] max-w-[16ch]">
-            Hola, {displayName}
+          <h2 className="font-dot font-black text-2xl sm:text-3xl leading-tight max-w-[20ch] break-words text-balance">
+            {displayName === "amigo" ? "Hola" : `Hola, ${displayName}`}
           </h2>
           <p className="text-sm text-muted-foreground mt-3 max-w-prose">{greeting || "…"}</p>
         </div>

@@ -23,6 +23,9 @@ export function SunscreenPanel() {
 
   if (!settings) return null;
 
+  const neverApplied = !settings.last_applied_at;
+  const showDue = !neverApplied && due;
+
   const apply = () => {
     setBusy(true);
     void clientMarkSunscreenApplied()
@@ -44,9 +47,16 @@ export function SunscreenPanel() {
     <GlassCard className="p-4 space-y-4 lg:col-span-2" domain="skin">
       <p className="silk">bloqueador solar</p>
       <div className="flex flex-wrap items-center gap-4">
-        <SunscreenProgressRing progress={progress} due={due} label={countdownLabel} />
+        <SunscreenProgressRing
+          progress={neverApplied ? 0 : progress}
+          due={showDue}
+          label={neverApplied ? null : countdownLabel}
+          empty={neverApplied}
+        />
         <div className="flex-1 min-w-[12rem] space-y-2">
-          {due ? (
+          {neverApplied ? (
+            <p className="text-sm text-muted-foreground">Registra tu primera aplicación con el botón.</p>
+          ) : showDue ? (
             <p className="font-dot font-black text-xl text-accent">Toca reaplicar</p>
           ) : countdownLabel ? (
             <p className="font-dot font-black text-xl tabular-nums">{countdownLabel}</p>
@@ -74,7 +84,7 @@ export function SunscreenPanel() {
           value={settings.reapply_interval_minutes}
           disabled={busy}
           onChange={(e) => onInterval(Number(e.target.value))}
-          className="w-full accent-[var(--skin)]"
+          className="lc-range w-full"
         />
         <p className="text-xs font-mono text-muted-foreground">
           {settings.reapply_interval_minutes} minutos ({(settings.reapply_interval_minutes / 60).toFixed(1).replace(".0", "")} h)

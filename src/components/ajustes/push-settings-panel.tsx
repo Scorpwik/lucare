@@ -127,7 +127,11 @@ export function PushSettingsPanel() {
           skipped?: string;
         };
         if (!res.ok) {
-          toast.error(friendlyError(data.error, "No se pudo enviar la prueba"));
+          const hint =
+            data.skipped === "no_subscriptions"
+              ? "Activa las notificaciones push antes de probar (sin suscripción en el servidor)."
+              : data.error;
+          toast.error(friendlyError(hint, "No se pudo enviar la prueba"));
         } else if (data.skipped === "vapid") {
           toast.message("VAPID no configurado", {
             description: "Usa una notificación local en su lugar.",
@@ -197,10 +201,14 @@ export function PushSettingsPanel() {
               Probar
             </LcButton>
           </div>
-          <p className="text-xs font-mono text-muted-foreground mt-3">
-            estado:{" "}
-            {!subscriptionChecked ? "…" : subscribed ? "suscrito" : "sin suscripción"}
-            {configured ? " · VAPID ok" : " · VAPID pendiente"}
+          <p className="text-xs text-muted-foreground mt-3">
+            {!subscriptionChecked
+              ? "Comprobando suscripción…"
+              : subscribed
+                ? "Notificaciones activas en este dispositivo."
+                : configured
+                  ? "Activa push para recibir recordatorios en este navegador."
+                  : "Push no disponible en este entorno."}
           </p>
         </>
       )}

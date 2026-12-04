@@ -4,17 +4,21 @@ import { fetchDailyActivities } from "@/lib/data/health-samples";
 import { fetchHabits, fetchHabitLogs, fetchSleepLogs } from "@/lib/data/sleep-habits";
 import { fetchMoodLogs } from "@/lib/data/mind";
 import { fetchWorkoutSessions } from "@/lib/data/gym";
+import { TIMEZONE } from "@/lib/env";
 import { dateInGuayaquil } from "@/lib/reminders";
 
 export type WellnessSnapshot = {
   generatedAt: string;
   today: string;
+  weekdayLabel: string;
+  timezone: string;
   sleep: { date: string; hours: number | null; quality: number | null }[];
   habits: { title: string; streakApprox: number; completedToday: boolean }[];
   mood: { date: string; mood: number; stress: number | null }[];
   body: { date: string; weightKg: number | null }[];
   gym: { startedAt: string; endedAt: string | null }[];
   agendaToday: { title: string; startsAt: string }[];
+  agendaUpcoming: { title: string; startsAt: string; day: string }[];
   steps: { date: string; steps: number }[];
 };
 
@@ -27,9 +31,14 @@ function approximateStreak(
     logs.filter((l) => l.habit_id === habitId && l.completed).map((l) => l.log_date),
   );
   let streak = 0;
-  const cursor = new Date(`${today}T12:00:00`);
+  const cursor = new Date(`${today}T12:00:00-05:00`);
   for (let i = 0; i < 60; i++) {
-    const d = cursor.toISOString().slice(0, 10);
+    const d = new Intl.DateTimeFormat("en-CA", {
+      timeZone: TIMEZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(cursor);
     if (dates.has(d)) {
       streak += 1;
       cursor.setDate(cursor.getDate() - 1);
@@ -45,7 +54,13 @@ function approximateStreak(
 
 export async function buildWellnessSnapshot(): Promise<WellnessSnapshot> {
   const today = dateInGuayaquil();
-  const [sleep, habits, habitLogs, moods, metrics, sessions, agenda, steps] =
+  const weekdayLabel = new Intl.DateTimeFormat("es-EC", {
+    timeZone: TIMEZONE,
+    weekday: "long",
+  }).format(new Date());
+  const horizonEnd = new Date(`${today}T12:00:00-05:00`);
+  horizonEnd.setDate(horizonEnd.getDate() + 14);
+  const [sleep, habits, habitLogs, moods, metrics, sessions, agendaTodayList, agendaUpcomingList, steps] =
     await Promise.all([
       fetchSleepLogs(7),
       fetchHabits(),
@@ -55,7 +70,11 @@ export async function buildWellnessSnapshot(): Promise<WellnessSnapshot> {
       fetchWorkoutSessions(5),
       fetchAgendaEntries({
         from: new Date(`${today}T00:00:00-05:00`),
-        to: new Date(`${today}T23:59:59-05:00`),
+        to: new Date(`${today}T23:59:59.999-05:00`),
+      }),
+      fetchAgendaEntries({
+        from: new Date(`${today}T00:00:00-05:00`),
+        to: horizonEnd,
       }),
       fetchDailyActivities(7),
     ]);
@@ -63,6 +82,8 @@ export async function buildWellnessSnapshot(): Promise<WellnessSnapshot> {
   return {
     generatedAt: new Date().toISOString(),
     today,
+    weekdayLabel,
+    timezone: TIMEZONE,
     sleep: sleep.map((s) => ({
       date: s.sleep_date,
       hours: s.hours_slept,
@@ -91,9 +112,19 @@ export async function buildWellnessSnapshot(): Promise<WellnessSnapshot> {
       startedAt: s.started_at,
       endedAt: s.ended_at,
     })),
-    agendaToday: agenda.map((a) => ({
+    agendaToday: agendaTodayList.map((a) => ({
       title: a.title,
       startsAt: a.starts_at,
+    })),
+    agendaUpcoming: agendaUpcomingList.slice(0, 25).map((a) => ({
+      title: a.title,
+      startsAt: a.starts_at,
+      day: new Intl.DateTimeFormat("en-CA", {
+        timeZone: TIMEZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date(a.starts_at)),
     })),
     steps: steps
       .filter((s) => s.steps != null)

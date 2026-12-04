@@ -49,7 +49,7 @@ export async function AjustesContent({
         <GlassCard className="p-3 mb-4 text-sm border border-border">{banner}</GlassCard>
       )}
 
-      <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-4 lg:space-y-0">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start space-y-4 lg:space-y-0">
         <LucasSettingsPanel />
         <GlassCard className="p-4 flex items-center justify-between gap-3 h-fit">
           <div>
@@ -68,15 +68,15 @@ export async function AjustesContent({
         <div className="lg:col-span-2">
           <IntegrationPanel initial={statuses} />
         </div>
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 space-y-4">
           <HealthConnectSyncPanel />
           <HealthImportPanel />
         </div>
 
         <GlassCard className="p-4 lg:col-span-2">
-          <p className="silk mb-2">widgets · referencia</p>
+          <p className="silk mb-2">tarjetas · referencia</p>
           <p className="text-xs text-muted-foreground mb-3">
-            Reordena y oculta widgets desde el panel Hoy (arrastrar / ojo).
+            Reordena y cambia el tamaño de las tarjetas en Hoy → Personalizar (flechas, ⋮⋮, ancho 1–3, quitar ✕).
           </p>
           <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 text-xs font-mono text-muted-foreground">
             {(Object.keys(widgetLabels) as WidgetKey[]).map((key) => (

@@ -13,6 +13,13 @@ import {
   type LucasPosition,
 } from "@/components/lucas/lucas-storage";
 import { tipsForPath } from "@/components/lucas/lucas-tips";
+import { clientGetActiveSession } from "@/lib/data/gym-client";
+import {
+  clientFetchSunscreenSettings,
+  clientGetSunscreenSettings,
+} from "@/lib/data/sunscreen-client";
+import { isDemoModeClient } from "@/lib/env";
+import type { UserSunscreenSettings } from "@/lib/types";
 import { LcButton } from "@/components/lucare/lc-button";
 import { ChevronRight, Minimize2, X } from "lucide-react";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -20,11 +27,27 @@ import { useMediaQuery } from "@/lib/use-media-query";
 const COMPANION_EVENT = "lucare-lucas-visibility";
 const ZERO_OFFSET: LucasPosition = { dx: 0, dy: 0 };
 
-const ANCHOR_CLASS =
-  "fixed z-[35] right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+150px)] lg:right-6 lg:bottom-6";
+const ANCHOR_BASE =
+  "fixed z-10 w-[10.75rem] max-w-[10.75rem]";
 
 export function LucasCompanion() {
   const pathname = usePathname() ?? "/hoy";
+  const [compactPanel, setCompactPanel] = React.useState(false);
+  React.useEffect(() => {
+    const sync = () =>
+      setCompactPanel(document.documentElement.dataset.lucasCompact === "1");
+    sync();
+    window.addEventListener("lucare-lucas-compact", sync);
+    return () => window.removeEventListener("lucare-lucas-compact", sync);
+  }, []);
+  const coverControls =
+    pathname.startsWith("/agenda") ||
+    pathname.startsWith("/ajustes") ||
+    pathname.startsWith("/mente") ||
+    compactPanel;
+  const anchorBottom =
+    "bottom-[calc(env(safe-area-inset-bottom,0px)+5.75rem)] lg:bottom-5";
+  const anchorSide = "right-2 lg:right-3";
   const isMobile = useMediaQuery("(max-width: 1023px)");
   const [hydrated, setHydrated] = React.useState(false);
   const [visible, setVisible] = React.useState(true);
@@ -35,27 +58,40 @@ export function LucasCompanion() {
   );
   const boxRef = React.useRef<HTMLDivElement>(null);
 
+  const offsetRef = React.useRef(offset);
+  React.useEffect(() => {
+    offsetRef.current = offset;
+  }, [offset]);
+
   const reclamp = React.useCallback((next: LucasPosition): LucasPosition => {
     const el = boxRef.current;
     if (!el) return next;
     return clampLucasOffset(el, next.dx, next.dy);
   }, []);
 
+  React.useEffect(() => {
+    const on = visible && hydrated;
+    document.documentElement.dataset.lucasRail = on ? "1" : "";
+    return () => {
+      delete document.documentElement.dataset.lucasRail;
+    };
+  }, [visible, hydrated]);
+
   React.useLayoutEffect(() => {
     if (!hydrated || !visible || collapsed) return;
-    const el = boxRef.current;
-    if (!el) return;
-    const clamped = reclamp(offset);
-    if (clamped.dx !== offset.dx || clamped.dy !== offset.dy) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- keep companion inside viewport after layout
-      setOffset(clamped);
-      writeLucasPosition(clamped);
-    }
-  }, [hydrated, visible, collapsed, offset, reclamp, isMobile]);
+    if (compactPanel || coverControls || !isMobile) return;
+    const current = offsetRef.current;
+    const clamped = reclamp(current);
+    if (Math.hypot(clamped.dx - current.dx, clamped.dy - current.dy) < 1) return;
+    setOffset(clamped);
+    writeLucasPosition(clamped);
+  }, [hydrated, visible, collapsed, reclamp, isMobile, compactPanel, coverControls]);
 
   React.useEffect(() => {
     if (!hydrated) return;
     const onResize = () => {
+      if (window.innerWidth >= 1024) return;
+      if (document.documentElement.dataset.lucasCompact === "1") return;
       setOffset((prev) => {
         const clamped = reclamp(prev);
         if (clamped.dx !== prev.dx || clamped.dy !== prev.dy) {
@@ -83,9 +119,13 @@ export function LucasCompanion() {
     return () => window.removeEventListener(COMPANION_EVENT, onVis);
   }, []);
 
-  const transformStyle = { transform: `translate(${offset.dx}px, ${offset.dy}px)` };
+  const transformStyle =
+    isMobile && !compactPanel && !coverControls
+      ? { transform: `translate(${offset.dx}px, ${offset.dy}px)` }
+      : undefined;
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (!isMobile) return;
     if ((e.target as HTMLElement).closest("button")) return;
     if (!boxRef.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -119,7 +159,7 @@ export function LucasCompanion() {
     return (
       <button
         type="button"
-        className={`${ANCHOR_CLASS} size-11 rounded-full border border-border bg-glass shadow-[var(--shadow-3)] flex items-center justify-center`}
+        className={`${ANCHOR_BASE} ${anchorSide} ${anchorBottom} size-11 w-11 pointer-events-auto rounded-full border border-border bg-glass shadow-[var(--shadow-3)] flex items-center justify-center`}
         style={transformStyle}
         aria-label="Mostrar a Lucas"
         onClick={() => {
@@ -136,7 +176,7 @@ export function LucasCompanion() {
     <div
       ref={boxRef}
       data-lucas-companion
-      className={`${ANCHOR_CLASS} flex flex-col items-end gap-2 pointer-events-auto w-[min(280px,calc(100vw-32px))]`}
+      className={`${ANCHOR_BASE} ${anchorSide} ${anchorBottom} flex flex-col items-end gap-1.5 pointer-events-none`}
       style={transformStyle}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -144,10 +184,10 @@ export function LucasCompanion() {
     >
       <LucasTipRotator key={pathname} pathname={pathname} />
       <div
-        className="relative cursor-grab active:cursor-grabbing drop-shadow-[0_8px_20px_rgba(0,0,0,0.22)]"
+        className="relative pointer-events-auto cursor-grab active:cursor-grabbing drop-shadow-[0_8px_20px_rgba(0,0,0,0.22)]"
         onPointerDown={onPointerDown}
       >
-        <LucasMascot size={isMobile ? "sm" : "md"} />
+        <LucasMascot size="sm" />
         <LcButton
           type="button"
           variant="ghost"
@@ -169,23 +209,83 @@ export function LucasCompanion() {
 function LucasTipRotator({ pathname }: { pathname: string }) {
   const [dismissed, setDismissed] = React.useState(false);
   const [tipIndex, setTipIndex] = React.useState(0);
-  const tips = React.useMemo(() => tipsForPath(pathname), [pathname]);
+  const [gymSessionActive, setGymSessionActive] = React.useState(() =>
+    Boolean(clientGetActiveSession()),
+  );
+  const [sunscreen, setSunscreen] = React.useState<UserSunscreenSettings | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const s = isDemoModeClient()
+          ? clientGetSunscreenSettings()
+          : await clientFetchSunscreenSettings();
+        if (!cancelled) setSunscreen(s);
+      } catch {
+        if (!cancelled) setSunscreen(null);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/gym/sessions")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { active?: unknown } | null) => {
+        if (cancelled || !data) return;
+        setGymSessionActive(Boolean(data.active) || Boolean(clientGetActiveSession()));
+      })
+      .catch(() => {
+        if (!cancelled) setGymSessionActive(Boolean(clientGetActiveSession()));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  const tips = React.useMemo(() => {
+    const raw = tipsForPath(pathname, new Date(), { gymSessionActive, sunscreen });
+    const seen = new Set<string>();
+    return raw.filter((t) => {
+      if (seen.has(t.text)) return false;
+      seen.add(t.text);
+      return true;
+    });
+  }, [pathname, gymSessionActive, sunscreen]);
   const tip = tips[tipIndex % tips.length];
+
+  const advance = React.useCallback(() => {
+    setTipIndex((i) => {
+      if (tips.length <= 1) return i;
+      let next = (i + 1) % tips.length;
+      let guard = 0;
+      while (tips[next]?.text === tips[i % tips.length]?.text && guard < tips.length) {
+        next = (next + 1) % tips.length;
+        guard += 1;
+      }
+      return next;
+    });
+  }, [tips]);
 
   React.useEffect(() => {
     const id = window.setInterval(() => {
       if (document.hidden) return;
-      setTipIndex((i) => i + 1);
+      advance();
     }, 20_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [advance]);
 
   if (dismissed) return null;
 
   return (
     <LucasTipBubble
       tip={tip.text}
-      onNext={() => setTipIndex((i) => i + 1)}
+      onNext={advance}
       onClose={() => setDismissed(true)}
     />
   );
@@ -203,7 +303,7 @@ function LucasTipBubble({
   return (
     <div
       data-lucas-bubble
-      className="relative mr-0 w-full max-w-full self-end rounded-[18px] border border-border/80 bg-glass/90 backdrop-blur-[var(--blur-strong)] px-3.5 py-2.5 shadow-[var(--shadow-3)] text-[13px] leading-snug lg:text-sm"
+      className="pointer-events-auto relative mr-0 w-full max-w-full self-end rounded-[18px] border border-border/80 bg-glass/90 backdrop-blur-[var(--blur-strong)] px-3 py-2 shadow-[var(--shadow-3)] text-[12px] leading-snug"
     >
       <p className="pr-6 text-foreground/95">{tip}</p>
       <div className="mt-2 flex items-center justify-between gap-2">

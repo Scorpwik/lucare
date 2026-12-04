@@ -1,4 +1,11 @@
-import { formatTimeEc } from "@/lib/greetings";
+import Link from "next/link";
+import {
+  agendaEntryHref,
+  formatAgendaDuration,
+  formatAgendaTimePrimary,
+  formatAgendaTimeSecondary,
+  isAgendaDateOnly,
+} from "@/lib/agenda-display";
 import type { AgendaEntry } from "@/lib/types";
 import { DomainChip } from "@/components/lucare/domain-chip";
 import { EmptyState } from "@/components/lucare/empty-state";
@@ -29,18 +36,15 @@ function dayLabel(key: string, today: string): string {
   }).format(d);
 }
 
-function formatRange(starts: string, ends: string | null): string {
-  const start = formatTimeEc(starts, { hour: "2-digit", minute: "2-digit" });
-  if (!ends) return start;
-  const end = formatTimeEc(ends, { hour: "2-digit", minute: "2-digit" });
-  const ms =
-    new Date(ends).getTime() - new Date(starts).getTime();
-  const mins = Math.max(0, Math.round(ms / 60_000));
-  const dur =
-    mins >= 60
-      ? `${Math.floor(mins / 60)} h ${mins % 60 ? `${mins % 60} min` : ""}`.trim()
-      : `${mins} min`;
-  return `${start}–${end} · ${dur}`;
+function formatRange(entry: AgendaEntry): string {
+  if (isAgendaDateOnly(entry)) {
+    return formatAgendaTimePrimary(entry, true);
+  }
+  const secondary = formatAgendaTimeSecondary(entry, true);
+  const dur = formatAgendaDuration(entry);
+  if (secondary && dur) return `${secondary} · ${dur}`;
+  if (secondary) return secondary;
+  return formatAgendaTimePrimary(entry, true);
 }
 
 function sourceDomain(
@@ -100,11 +104,19 @@ export function AgendaTimeline({ entries, daysAhead = 4 }: Props) {
           <section key={day}>
             <h3 className="silk mb-2">{dayLabel(day, today)}</h3>
             <ul className="space-y-0">
-              {items.map((ev) => (
+              {items.map((ev) => {
+                const dest = agendaEntryHref(ev);
+                return (
                 <li
                   key={`${ev.kind}-${ev.id}`}
-                  className="relative flex gap-3 py-2.5 border-b border-border last:border-0 pl-3 @md:pl-4"
+                  className="relative border-b border-border last:border-0"
                 >
+                  <Link
+                    href={dest.href}
+                    target={dest.external ? "_blank" : undefined}
+                    rel={dest.external ? "noreferrer" : undefined}
+                    className="relative flex gap-3 py-2.5 pl-3 @md:pl-4 lc-card-interactive rounded-[var(--r-sm)] hover:bg-surface/40"
+                  >
                   <span
                     className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full opacity-80"
                     style={{ background: calendarBarColor(ev) }}
@@ -113,14 +125,16 @@ export function AgendaTimeline({ entries, daysAhead = 4 }: Props) {
                   <div className="flex-1 min-w-0 space-y-0.5">
                     <p className="lc-card-title font-medium leading-snug">{ev.title}</p>
                     <p className="font-mono text-xs text-muted-foreground tabular-nums @md:inline">
-                      {formatRange(ev.starts_at, ev.ends_at)}
+                      {formatRange(ev)}
                     </p>
                     <p className="hidden @md:block text-xs text-muted-foreground line-clamp-2">
                       {ev.kind === "notion_task"
                         ? "Deber pendiente · revisa en Notion"
                         : ev.kind === "appointment"
                           ? "Cita médica registrada en LuCare"
-                          : "Evento de calendario"}
+                          : dest.external
+                            ? "Abrir en Google Calendar"
+                            : "Evento de calendario"}
                     </p>
                   </div>
                   <DomainChip
@@ -128,8 +142,10 @@ export function AgendaTimeline({ entries, daysAhead = 4 }: Props) {
                     domain={sourceDomain(ev)}
                     className="shrink-0 hidden @sm:inline-flex"
                   />
+                  </Link>
                 </li>
-              ))}
+              );
+              })}
             </ul>
           </section>
         );

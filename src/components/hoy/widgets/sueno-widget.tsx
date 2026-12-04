@@ -50,8 +50,8 @@ export async function SuenoWidget() {
 
   if (!entry) {
     return (
-      <Link href="/sueno-habitos" className="block h-full">
-        <GlassCard className="p-4 sm:p-5 h-full" interactive domain="sleep">
+      <Link href="/sueno-habitos" className="block">
+        <GlassCard className="p-4 sm:p-5" interactive domain="sleep">
           <p className="silk mb-1">sueño</p>
           <p className="text-sm text-muted-foreground">
             Registra anoche para ver horas y tendencia.
@@ -64,8 +64,8 @@ export async function SuenoWidget() {
   const isToday = entry.sleep_date === today;
 
   return (
-    <Link href="/sueno-habitos" className="block h-full">
-      <GlassCard className="p-4 sm:p-5 h-full" interactive domain="sleep">
+    <Link href="/sueno-habitos" className="block">
+      <GlassCard className="p-4 sm:p-5" interactive domain="sleep">
         <p className="silk mb-1">sueño</p>
         <p className="font-dot font-black lc-display tabular-nums text-sleep">
           {entry.hours_slept ?? "—"}

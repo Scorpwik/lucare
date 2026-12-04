@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import type { BodyGoal, BodyMetric, ProgressPhoto } from "@/lib/types";
 import { GlassCard } from "@/components/lucare/glass-card";
 import { LcButton } from "@/components/lucare/lc-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SpanishFileInput } from "@/components/lucare/spanish-file-input";
 import { CuerpoCharts } from "@/components/cuerpo/cuerpo-charts";
 import {
   clientDeleteBodyMetric,
@@ -126,8 +126,7 @@ export function CuerpoPanel({
     toast.success("Registro eliminado");
   };
 
-  const onPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const onPhoto = async (file: File | null) => {
     if (!file) return;
     const row = await clientUploadProgressPhoto(file, file.name);
     if (!row) {
@@ -136,7 +135,6 @@ export function CuerpoPanel({
     }
     setPhotos((p) => [row, ...p]);
     toast.success("Foto añadida");
-    e.target.value = "";
   };
 
   const removePhoto = async (id: string) => {
@@ -209,13 +207,6 @@ export function CuerpoPanel({
               </p>
             </div>
           ) : null}
-          <p className="text-xs text-muted-foreground">
-            Sueño y hábitos en{" "}
-            <Link href="/sueno-habitos" className="underline text-foreground">
-              Sueño y hábitos
-            </Link>
-            .
-          </p>
         </GlassCard>
 
         <GlassCard className="p-4 lg:col-span-2 xl:col-span-8">
@@ -350,11 +341,12 @@ export function CuerpoPanel({
           <p className="silk mb-2">fotos de progreso</p>
           <Field>
             <Label htmlFor="photo">Subir imagen</Label>
-            <Input id="photo" type="file" accept="image/*" onChange={onPhoto} />
+            <SpanishFileInput
+              id="photo"
+              accept="image/*"
+              onChange={(file) => void onPhoto(file)}
+            />
           </Field>
-          <p className="text-xs text-muted-foreground mb-3">
-            En producción: bucket <code className="font-mono">progress-photos</code> con URL firmada.
-          </p>
           <div className="grid grid-cols-3 gap-2">
             {photos.length === 0 ? (
               <p className="col-span-full text-sm text-muted-foreground">

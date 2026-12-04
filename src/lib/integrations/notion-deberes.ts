@@ -32,7 +32,7 @@ function extractDueDate(page: NotionPage): string | null {
     if (prop?.type === "date" && prop.date?.start) {
       const start = prop.date.start;
       if (start.includes("T")) return new Date(start).toISOString();
-      return new Date(`${start}T23:59:00`).toISOString();
+      return new Date(`${start}T12:00:00-05:00`).toISOString();
     }
   }
   return null;

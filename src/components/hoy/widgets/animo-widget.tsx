@@ -14,8 +14,8 @@ export async function AnimoWidget() {
   const recent = moods.slice(0, 7).reverse();
 
   return (
-    <Link href="/mente" className="block h-full">
-      <GlassCard className="p-4 sm:p-5 h-full" interactive domain="sleep">
+    <Link href="/mente" className="block">
+      <GlassCard className="p-4 sm:p-5" interactive domain="sleep">
         <p className="silk mb-1">ánimo</p>
         {mood ? (
           <>

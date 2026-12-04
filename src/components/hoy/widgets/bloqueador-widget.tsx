@@ -10,6 +10,8 @@ import { SunscreenProgressRing } from "@/components/cuidado-personal/sunscreen-p
 export function BloqueadorWidget() {
   const { settings, due, progress, countdownLabel, setSettings } = useSunscreenCountdown();
   const [busy, setBusy] = React.useState(false);
+  const neverApplied = !settings?.last_applied_at;
+  const showDue = !neverApplied && due;
 
   const apply = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -20,12 +22,20 @@ export function BloqueadorWidget() {
   };
 
   return (
-    <GlassCard className="p-4 sm:p-5 h-full" domain="skin">
+    <GlassCard className="p-4 sm:p-4" domain="skin">
       <p className="silk mb-1">bloqueador · SPF</p>
       <div className="flex items-center gap-3 min-w-0">
-        <SunscreenProgressRing progress={progress} due={due} label={countdownLabel} size={56} />
+        <SunscreenProgressRing
+          progress={neverApplied ? 0 : progress}
+          due={showDue}
+          label={neverApplied ? null : countdownLabel}
+          size={56}
+          empty={neverApplied}
+        />
         <div className="min-w-0 flex-1">
-          {due ? (
+          {neverApplied ? (
+            <p className="text-sm text-muted-foreground">Registra tu primera aplicación.</p>
+          ) : showDue ? (
             <p className="font-dot font-black lc-display-cqi text-accent tabular-nums text-lg">
               Toca reaplicar
             </p>

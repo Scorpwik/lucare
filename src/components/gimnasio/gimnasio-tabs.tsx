@@ -34,11 +34,12 @@ import {
   clientUpsertTemplate,
   syncGymStateFromDemo,
 } from "@/lib/data/gym-client";
-import { isDemoModeClient } from "@/lib/env";
+import { isDemoModeClient, TIMEZONE } from "@/lib/env";
 import { useClientNow } from "@/lib/use-client-time";
 import { useRouter } from "next/navigation";
 import { confirmDelete } from "@/lib/feedback";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/lucare/empty-state";
 
 const WEEKDAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
@@ -118,19 +119,47 @@ export function GimnasioTabs({
     default_rest_seconds: 90,
   });
 
-  const weekday = now?.getDay() ?? 0;
+  const weekday = React.useMemo(() => {
+    if (!now) return new Date().getDay();
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: TIMEZONE,
+      weekday: "short",
+    }).formatToParts(now);
+    const wd = parts.find((p) => p.type === "weekday")?.value ?? "Mon";
+    const map: Record<string, number> = {
+      Sun: 0,
+      Mon: 1,
+      Tue: 2,
+      Wed: 3,
+      Thu: 4,
+      Fri: 5,
+      Sat: 6,
+    };
+    return map[wd] ?? now.getDay();
+  }, [now]);
   const todayTpl =
     templates.find((t) => t.weekday === weekday) ?? templates[0];
-  const planTplId =
-    sessionPlanTplId || todayTpl?.id || templates[0]?.id || "";
+  const boundTemplate =
+    activeSession &&
+    typeof activeSession.template_id === "string" &&
+    activeSession.template_id.trim()
+      ? (templates.find((t) => t.id === activeSession.template_id) ?? null)
+      : null;
+  const sessionIsFree = Boolean(activeSession && !boundTemplate);
+  const planTplId = sessionIsFree
+    ? ""
+    : boundTemplate?.id || sessionPlanTplId || todayTpl?.id || templates[0]?.id || "";
   const planExercises = exercises
     .filter((e) => e.template_id === planTplId)
     .sort((a, b) => a.sort_order - b.sort_order);
+  const loggableExercises = sessionIsFree
+    ? [...exercises].sort((a, b) => a.name.localeCompare(b.name, "es"))
+    : planExercises;
 
   const effectiveExerciseId =
-    planExercises.some((e) => e.id === selectedExercise)
+    loggableExercises.some((e) => e.id === selectedExercise)
       ? selectedExercise
-      : (planExercises[0]?.id ?? "");
+      : (loggableExercises[0]?.id ?? "");
 
   React.useEffect(() => {
     if (restLeft <= 0) return;
@@ -163,16 +192,21 @@ export function GimnasioTabs({
     if (partial?.active !== undefined) setActiveSession(partial.active);
   };
 
-  const sessionDurationMin =
+  const sessionElapsedLabel =
     activeSession && now
-      ? Math.max(
-          0,
-          Math.floor(
-            (now.getTime() - new Date(activeSession.started_at).getTime()) /
-              60_000,
-          ),
-        )
-      : 0;
+      ? (() => {
+          const ms = Math.max(
+            0,
+            now.getTime() - new Date(activeSession.started_at).getTime(),
+          );
+          const totalSec = Math.floor(ms / 1000);
+          const h = Math.floor(totalSec / 3600);
+          const m = Math.floor((totalSec % 3600) / 60);
+          const s = totalSec % 60;
+          const pad = (n: number) => String(n).padStart(2, "0");
+          return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+        })()
+      : null;
 
   const activeSessionSets = activeSession
     ? sets
@@ -447,28 +481,55 @@ export function GimnasioTabs({
         <div className="grid gap-4 lg:grid-cols-2">
           <GlassCard className="p-4 space-y-3">
             <p className="silk">sesión en vivo</p>
+            {sessionIsFree ? (
+              <p className="text-sm text-muted-foreground border border-dashed border-border rounded-xl px-3 py-2">
+                {loggableExercises.length === 0
+                  ? "Esta sesión no usa una plantilla. Aún no tienes ejercicios; créalos en Plantillas para registrar series."
+                  : "Esta sesión no usa una plantilla. Registra series a la derecha."}
+              </p>
+            ) : activeSession && planExercises.length === 0 ? (
+              <p className="text-sm text-muted-foreground border border-dashed border-border rounded-xl px-3 py-2">
+                Esta rutina no tiene ejercicios. Añádelos en Plantillas o finaliza la sesión.
+              </p>
+            ) : null}
             <p className="font-dot font-black text-4xl text-gym tabular-nums">
-              {sessionDurationMin} min
+              {sessionElapsedLabel ?? "—"}
             </p>
+            {activeSession ? (
+              <p className="text-xs font-mono text-muted-foreground -mt-2">transcurridos</p>
+            ) : null}
             <div className="space-y-1">
-              <Label>Rutina</Label>
-              <select
-                className="w-full h-10 rounded-md border border-border bg-surface px-3 text-sm"
-                value={planTplId}
-                onChange={(e) => setSessionPlanTplId(e.target.value)}
-                disabled={!!activeSession}
-              >
-                {templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                    {t.weekday != null ? ` (${WEEKDAYS[t.weekday]})` : ""}
-                  </option>
-                ))}
-              </select>
+              <Label>{sessionIsFree ? "Sesión libre" : "Rutina"}</Label>
+              {sessionIsFree ? null : (
+                <select
+                  className="w-full h-10 rounded-md border border-border bg-surface px-3 text-sm"
+                  value={boundTemplate?.id || planTplId}
+                  onChange={(e) => setSessionPlanTplId(e.target.value)}
+                  disabled={!!activeSession}
+                >
+                  <option value="">Elegir plantilla</option>
+                  {templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                      {t.weekday != null ? ` (${WEEKDAYS[t.weekday]})` : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
-            <p className="text-sm text-muted-foreground">
-              {planExercises.length} ejercicios en plantilla
-            </p>
+            {!activeSession && planExercises.length > 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {planExercises.length} ejercicios en esta rutina
+              </p>
+            ) : !activeSession ? (
+              <p className="text-sm text-muted-foreground">
+                Esta rutina no tiene ejercicios. Añádelos en Plantillas o usa una sesión libre.
+              </p>
+            ) : boundTemplate && planExercises.length > 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {planExercises.length} ejercicios en esta rutina
+              </p>
+            ) : null}
             {!activeSession ? (
               <div className="flex flex-wrap gap-2">
                 <LcButton
@@ -492,25 +553,27 @@ export function GimnasioTabs({
               </LcButton>
             )}
 
-            <div
-              className="mx-auto mt-4 relative w-36 h-36 rounded-full border border-border shadow-[var(--shadow-2)] flex items-center justify-center bg-surface"
-              aria-label="Temporizador de descanso"
-            >
-              <MotionRing pct={restPct} />
-              <span className="font-mono text-2xl tabular-nums z-10">{restLeft}s</span>
-            </div>
-            <div className="flex justify-center gap-2">
-              <LcButton
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={restLeft <= 0}
-                onClick={() => setRestLeft(0)}
-              >
-                Saltar descanso
-              </LcButton>
-            </div>
-            <p className="text-xs font-mono text-muted-foreground text-center">descanso</p>
+            {activeSession && restLeft > 0 ? (
+              <>
+                <div
+                  className="mx-auto mt-4 relative w-28 h-28 rounded-full border border-border shadow-[var(--shadow-2)] flex items-center justify-center bg-surface"
+                  aria-label="Temporizador de descanso"
+                >
+                  <MotionRing pct={restPct} />
+                  <span className="font-mono text-xl tabular-nums z-10">{restLeft}s</span>
+                </div>
+                <div className="flex justify-center gap-2">
+                  <LcButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRestLeft(0)}
+                  >
+                    Saltar descanso
+                  </LcButton>
+                </div>
+              </>
+            ) : null}
 
             {activeSessionSets.length > 0 && (
               <ul className="text-xs font-mono space-y-1 border-t border-border pt-3">
@@ -536,10 +599,12 @@ export function GimnasioTabs({
                 value={effectiveExerciseId}
                 onChange={(e) => setSelectedExercise(e.target.value)}
               >
-                {planExercises.length === 0 ? (
-                  <option value="">Sin ejercicios en plantilla</option>
+                {loggableExercises.length === 0 ? (
+                  <option value="">
+                    {sessionIsFree ? "Sin ejercicios para registrar" : "Sin ejercicios"}
+                  </option>
                 ) : (
-                  planExercises.map((ex) => (
+                  loggableExercises.map((ex) => (
                     <option key={ex.id} value={ex.id}>
                       {ex.name}
                     </option>
@@ -578,6 +643,18 @@ export function GimnasioTabs({
               variant="pri"
               className="w-full"
               disabled={!activeSession || !effectiveExerciseId}
+              title={
+                !activeSession
+                  ? "Inicia una sesión para registrar series"
+                  : !effectiveExerciseId
+                    ? "Crea ejercicios en Plantillas para registrar series"
+                    : undefined
+              }
+              aria-label={
+                !activeSession || !effectiveExerciseId
+                  ? "Registrar serie, deshabilitado: no hay ejercicios"
+                  : "Registrar serie"
+              }
               onClick={() => void logSet()}
             >
               Registrar serie
@@ -590,6 +667,12 @@ export function GimnasioTabs({
         <div className="grid gap-4 lg:grid-cols-2">
           <GlassCard className="p-4 space-y-2">
             <p className="silk">plantillas y catálogo</p>
+            {templates.length === 0 ? (
+              <EmptyState
+                title="Aún no tienes plantillas"
+                description="Crea una a la derecha."
+              />
+            ) : null}
             <ul className="text-sm space-y-3">
               {templates.map((t) => (
                 <li key={t.id} className="border-b border-border pb-2">
@@ -738,19 +821,25 @@ export function GimnasioTabs({
               <form className="space-y-3" onSubmit={(e) => void saveExercise(e)}>
                 <div>
                   <Label>Plantilla</Label>
-                  <select
-                    className="w-full h-10 rounded-md border border-border bg-surface px-3 text-sm"
-                    value={exForm.template_id}
-                    onChange={(e) =>
-                      setExForm((f) => ({ ...f, template_id: e.target.value }))
-                    }
-                  >
-                    {templates.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
+                  {templates.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      Crea una plantilla primero.
+                    </p>
+                  ) : (
+                    <select
+                      className="w-full h-10 rounded-md border border-border bg-surface px-3 text-sm"
+                      value={exForm.template_id}
+                      onChange={(e) =>
+                        setExForm((f) => ({ ...f, template_id: e.target.value }))
+                      }
+                    >
+                      {templates.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <div>
                   <Label>Nombre</Label>
@@ -789,7 +878,15 @@ export function GimnasioTabs({
                   />
                 </div>
                 <div className="flex gap-2">
-                  <LcButton type="submit" variant="pri" className="flex-1">
+                  <LcButton
+                    type="submit"
+                    variant="pri"
+                    className="flex-1"
+                    disabled={!exForm.template_id}
+                    title={
+                      !exForm.template_id ? "Crea una plantilla primero" : undefined
+                    }
+                  >
                     {editExId ? "Actualizar" : "Añadir"}
                   </LcButton>
                   {editExId && (

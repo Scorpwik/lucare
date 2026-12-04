@@ -64,11 +64,16 @@ export function HealthConnectSyncPanel() {
   };
 
   if (native === null) {
-    return null;
+    return (
+      <GlassCard className="p-4 h-fit space-y-2">
+        <p className="silk mb-1">salud · health connect</p>
+        <p className="text-xs text-muted-foreground">Comprobando entorno…</p>
+      </GlassCard>
+    );
   }
 
   return (
-    <GlassCard className="p-4 mt-4 space-y-3">
+    <GlassCard className="p-4 h-fit space-y-3">
       <div>
         <p className="silk mb-1">salud · health connect</p>
         <p className="text-xs text-muted-foreground">

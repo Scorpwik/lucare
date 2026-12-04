@@ -16,9 +16,9 @@ type PendingItem = {
 function relativeDue(iso: string | null, now: Date): string {
   if (!iso) return "Sin fecha";
   const due = new Date(iso);
-  const diffDays = Math.round(
-    (due.getTime() - now.setHours(0, 0, 0, 0)) / 86_400_000,
-  );
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  const diffDays = Math.round((due.getTime() - start.getTime()) / 86_400_000);
   if (diffDays < 0) return `Atrasado ${Math.abs(diffDays)} d`;
   if (diffDays === 0) return "Hoy";
   if (diffDays === 1) return "Mañana";
@@ -27,12 +27,15 @@ function relativeDue(iso: string | null, now: Date): string {
 
 function absoluteDue(iso: string | null): string {
   if (!iso) return "—";
+  const hasConcreteTime =
+    iso.includes("T") &&
+    !iso.includes("T12:00:00-05:00") &&
+    !iso.endsWith("T00:00:00.000Z");
   return new Intl.DateTimeFormat("es-EC", {
     timeZone: "America/Guayaquil",
     day: "numeric",
     month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
+    ...(hasConcreteTime ? { hour: "2-digit", minute: "2-digit" } : {}),
   }).format(new Date(iso));
 }
 
@@ -122,10 +125,10 @@ export async function TareasWidget() {
     progressDenom > 0 ? Math.round((doneDemo / progressDenom) * 100) : 0;
 
   return (
-    <GlassCard className="p-4 sm:p-5 flex flex-col min-h-full h-full" domain="sleep">
+    <GlassCard className="p-4 sm:p-4 flex flex-col max-h-[min(420px,55vh)]" domain="sleep">
       <div className="flex items-start justify-between gap-2 mb-2">
         <p className="silk">tareas · deberes</p>
-        <p className="font-dot font-black lc-display tabular-nums">{total}</p>
+        <p className="font-dot font-black text-2xl tabular-nums leading-none pt-0.5">{total}</p>
       </div>
       {progressDenom > 0 ? (
         <div className="mb-3">

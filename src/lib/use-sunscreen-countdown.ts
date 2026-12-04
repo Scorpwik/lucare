@@ -10,7 +10,8 @@ import {
 import { isDemoModeClient } from "@/lib/env";
 import {
   formatCountdownMs,
-  sunscreenDueNow,
+  sunscreenDueAtFromLast,
+  sunscreenIsDue,
   sunscreenProgress,
 } from "@/lib/sunscreen";
 import { scheduleSunscreenClientReminder } from "@/lib/sunscreen-notify-client";
@@ -44,16 +45,22 @@ export function useSunscreenCountdown() {
     return () => window.clearInterval(id);
   }, []);
 
-  const due =
-    settings && now ? sunscreenDueNow(settings.next_due_at, now) : false;
+  const derivedDueAt = settings
+    ? sunscreenDueAtFromLast(settings.last_applied_at, settings.reapply_interval_minutes)
+    : null;
+  const due = settings && now ? sunscreenIsDue(settings, now) : false;
   const progress =
-    settings && now
-      ? sunscreenProgress(settings.last_applied_at, settings.next_due_at, now)
+    settings && now && derivedDueAt
+      ? sunscreenProgress(
+          settings.last_applied_at,
+          derivedDueAt.toISOString(),
+          now,
+        )
       : 0;
 
   const remainingMs =
-    settings?.next_due_at && now
-      ? Math.max(0, new Date(settings.next_due_at).getTime() - now.getTime())
+    derivedDueAt && now && !due
+      ? Math.max(0, derivedDueAt.getTime() - now.getTime())
       : null;
 
   const countdownLabel =
@@ -61,11 +68,12 @@ export function useSunscreenCountdown() {
       ? null
       : formatCountdownMs(remainingMs);
 
+  const derivedDueIso = derivedDueAt?.toISOString() ?? null;
   React.useEffect(() => {
-    if (settings?.next_due_at) {
-      scheduleSunscreenClientReminder(settings.next_due_at);
+    if (derivedDueIso) {
+      scheduleSunscreenClientReminder(derivedDueIso);
     }
-  }, [settings?.next_due_at]);
+  }, [derivedDueIso]);
 
   const refresh = React.useCallback(async () => {
     try {

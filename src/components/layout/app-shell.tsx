@@ -5,6 +5,7 @@ import { MobileTabBar } from "./mobile-tab-bar";
 import { MobileFab } from "./mobile-fab";
 import { ThemeToggle } from "./theme-toggle";
 import { LucasCompanion } from "@/components/lucas/lucas-companion";
+import { LucasErrorBoundary } from "@/components/lucas/lucas-error-boundary";
 import { useHealthConnectAutoSync } from "@/hooks/use-health-connect-auto-sync";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -18,13 +19,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="hidden lg:block silk text-[11px]">panel activo</span>
           <ThemeToggle />
         </header>
-        <main className="flex-1 w-full min-w-0 max-w-[110rem] mx-auto px-[var(--gutter)] pt-4 pb-28 lg:pb-10">
+        <main className="flex-1 w-full min-w-0 max-w-[110rem] mx-auto pl-[var(--gutter)] pr-[max(var(--gutter),var(--lucas-rail,0px))] pt-4 pb-28 lg:pb-10">
           {children}
         </main>
       </div>
       <MobileTabBar />
       <MobileFab />
-      <LucasCompanion />
+      <LucasErrorBoundary>
+        <LucasCompanion />
+      </LucasErrorBoundary>
     </div>
   );
 }

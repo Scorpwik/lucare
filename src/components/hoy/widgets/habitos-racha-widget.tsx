@@ -18,8 +18,8 @@ export async function HabitosRachaWidget() {
 
   if (habits.length === 0) {
     return (
-      <Link href="/sueno-habitos" className="block h-full">
-        <GlassCard className="p-4 sm:p-5 h-full" interactive domain="sleep">
+      <Link href="/sueno-habitos" className="block">
+        <GlassCard className="p-4 sm:p-5" interactive domain="sleep">
           <p className="silk mb-2">hábitos</p>
           <p className="text-sm text-muted-foreground">
             Aún no tienes hábitos. Crea uno y construye tu racha.
@@ -54,8 +54,8 @@ export async function HabitosRachaWidget() {
   }
 
   return (
-    <Link href="/sueno-habitos" className="block h-full">
-      <GlassCard className="p-4 sm:p-5 h-full" interactive domain="sleep">
+    <Link href="/sueno-habitos" className="block">
+      <GlassCard className="p-4 sm:p-5" interactive domain="sleep">
         <p className="silk mb-2">hábitos</p>
         <div className="flex flex-wrap items-end gap-3 @md:justify-between">
           <div>

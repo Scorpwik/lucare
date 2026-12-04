@@ -2,33 +2,48 @@ import type { LucasPosition } from "@/components/lucas/lucas-storage";
 
 const VIEWPORT_MARGIN = 8;
 
-/** Clamp translate offset so `el` (with transform already applied) stays inside the viewport. */
+/**
+ * Clamp without writing to el.style.transform (that double-applies React's
+ * translate and can loop on resize when width/height hit 0).
+ */
 export function clampLucasOffset(el: HTMLElement, dx: number, dy: number): LucasPosition {
-  el.style.transform = `translate(${dx}px, ${dy}px)`;
-  const rect = el.getBoundingClientRect();
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  if (!Number.isFinite(vw) || !Number.isFinite(vh) || vw < 48 || vh < 48) {
+    return { dx: 0, dy: 0 };
+  }
 
-  let fixX = 0;
-  let fixY = 0;
-  if (rect.left < VIEWPORT_MARGIN) fixX = VIEWPORT_MARGIN - rect.left;
-  if (rect.right > vw - VIEWPORT_MARGIN) fixX = vw - VIEWPORT_MARGIN - rect.right;
-  if (rect.top < VIEWPORT_MARGIN) fixY = VIEWPORT_MARGIN - rect.top;
-  if (rect.bottom > vh - VIEWPORT_MARGIN) fixY = vh - VIEWPORT_MARGIN - rect.bottom;
+  const prevInline = el.style.transform;
+  el.style.transform = "none";
+  const base = el.getBoundingClientRect();
+  el.style.transform = prevInline;
 
-  return { dx: dx + fixX, dy: dy + fixY };
+  const w = base.width;
+  const h = base.height;
+  if (w < 1 || h < 1 || !Number.isFinite(w) || !Number.isFinite(h)) {
+    return { dx, dy };
+  }
+
+  const m = VIEWPORT_MARGIN;
+  let nextDx = dx;
+  let nextDy = dy;
+  let left = base.left + nextDx;
+  let top = base.top + nextDy;
+
+  if (left < m) nextDx += m - left;
+  if (top < m) nextDy += m - top;
+  left = base.left + nextDx;
+  top = base.top + nextDy;
+  if (left + w > vw - m) nextDx -= left + w - (vw - m);
+  if (top + h > vh - m) nextDy -= top + h - (vh - m);
+
+  if (!Number.isFinite(nextDx) || !Number.isFinite(nextDy)) {
+    return { dx: 0, dy: 0 };
+  }
+  return { dx: nextDx, dy: nextDy };
 }
 
 export function isOffsetInViewport(el: HTMLElement, pos: LucasPosition): boolean {
-  el.style.transform = `translate(${pos.dx}px, ${pos.dy}px)`;
-  const rect = el.getBoundingClientRect();
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const m = VIEWPORT_MARGIN;
-  return (
-    rect.left >= m &&
-    rect.top >= m &&
-    rect.right <= vw - m &&
-    rect.bottom <= vh - m
-  );
+  const { dx, dy } = clampLucasOffset(el, pos.dx, pos.dy);
+  return Math.abs(dx - pos.dx) < 1 && Math.abs(dy - pos.dy) < 1;
 }

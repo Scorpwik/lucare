@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { WidgetKey } from "@/lib/types";
 import { WIDGET_LINK_LABEL, widgetSectionHref } from "@/lib/widget-routes";
@@ -13,25 +13,42 @@ type Props = {
 };
 
 export function WidgetTileShell({ widgetKey, personalize, toolbar, children }: Props) {
+  const router = useRouter();
   const href = widgetSectionHref(widgetKey);
+  const navigable = Boolean(href) && !personalize;
 
   return (
-    <div className="relative group h-full min-h-0">
-      {href ? (
-        <Link
-          href={href}
-          className={cn(
-            "absolute inset-0 z-0 rounded-[var(--r)]",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--led)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]",
-          )}
-          aria-label={WIDGET_LINK_LABEL[widgetKey]}
-          tabIndex={personalize ? -1 : 0}
-        />
-      ) : null}
+    <div
+      className={cn(
+        "relative group min-h-0",
+        navigable && "cursor-pointer",
+        personalize && "[&_.glass-panel]:pt-[3.35rem]",
+      )}
+      role={navigable ? "link" : undefined}
+      tabIndex={navigable ? 0 : undefined}
+      aria-label={navigable ? WIDGET_LINK_LABEL[widgetKey] : undefined}
+      onClick={(e) => {
+        if (!navigable || !href) return;
+        const target = e.target as HTMLElement;
+        if (target.closest("button, a, input, select, textarea, label, [role='slider']")) return;
+        router.push(href);
+      }}
+      onKeyDown={(e) => {
+        if (!navigable || !href) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          router.push(href);
+        }
+      }}
+    >
       {personalize ? (
-        <div className="absolute top-1 right-1 z-20 flex gap-1">{toolbar}</div>
+        <div className="absolute top-2.5 right-2.5 left-2.5 z-20 flex flex-wrap items-center justify-end gap-1 pointer-events-none">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-0.5 rounded-[var(--pill)] bg-surface/90 border border-border/70 px-1 py-0.5 shadow-[var(--shadow-1)]">
+            {toolbar}
+          </div>
+        </div>
       ) : null}
-      <div className="relative z-[1] h-full min-h-0 [&_button]:relative [&_button]:z-[2] [&_a:not([aria-label])]:relative [&_a:not([aria-label])]:z-[2] [&_input]:relative [&_input]:z-[2] [&_label]:relative">
+      <div className="relative z-[1] min-h-0 [&_button]:relative [&_button]:z-[2] [&_a]:relative [&_a]:z-[2] [&_input]:relative [&_input]:z-[2] [&_label]:relative [&_select]:relative [&_textarea]:relative">
         {children}
       </div>
     </div>
