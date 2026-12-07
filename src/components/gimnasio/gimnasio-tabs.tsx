@@ -40,10 +40,15 @@ import { useRouter } from "next/navigation";
 import { confirmDelete } from "@/lib/feedback";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/lucare/empty-state";
+import {
+  PlanSemanal,
+  historyForPlanExercise,
+} from "@/components/gimnasio/plan-semanal";
+import { findPlanExercise, progressionHint } from "@/lib/gym/rutina-5-dias";
 
 const WEEKDAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
-type TabId = "hoy" | "plantillas" | "historial" | "stats";
+type TabId = "plan" | "hoy" | "plantillas" | "historial" | "stats";
 
 type Props = {
   templates: WorkoutTemplate[];
@@ -82,7 +87,9 @@ export function GimnasioTabs({
 }: Props) {
   const router = useRouter();
   const now = useClientNow();
-  const [tab, setTab] = React.useState<TabId>("hoy");
+  const [tab, setTab] = React.useState<TabId>(() =>
+    initialSessions.some((s) => !s.ended_at) ? "hoy" : "plan",
+  );
   const [templates, setTemplates] = React.useState(initialTemplates);
   const [exercises, setExercises] = React.useState(initialExercises);
   const [sessions, setSessions] = React.useState(initialSessions);
@@ -160,6 +167,21 @@ export function GimnasioTabs({
     loggableExercises.some((e) => e.id === selectedExercise)
       ? selectedExercise
       : (loggableExercises[0]?.id ?? "");
+
+  const restRunning = React.useRef(false);
+  React.useEffect(() => {
+    if (restLeft > 0) {
+      restRunning.current = true;
+      return;
+    }
+    if (restRunning.current) {
+      restRunning.current = false;
+      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+        navigator.vibrate?.([200, 100, 200]);
+      }
+      toast.message("Descanso terminado: ¡siguiente serie!");
+    }
+  }, [restLeft]);
 
   React.useEffect(() => {
     if (restLeft <= 0) return;
@@ -454,7 +476,35 @@ export function GimnasioTabs({
 
   const restPct = restTotal > 0 ? ((restTotal - restLeft) / restTotal) * 100 : 0;
 
+  const selectedExerciseRow = exercises.find((e) => e.id === effectiveExerciseId) ?? null;
+  const selectedPlan = selectedExerciseRow
+    ? findPlanExercise(selectedExerciseRow.name)
+    : null;
+  const selectedHint = selectedPlan
+    ? progressionHint(selectedPlan, historyForPlanExercise(selectedPlan, exercises, sets))
+    : null;
+  const doneSetsSelected = activeSession
+    ? activeSessionSets.filter((s) => s.exercise_id === effectiveExerciseId).length
+    : 0;
+
+  const onPlanInstalled = (t: WorkoutTemplate[], e: WorkoutExercise[]) => {
+    if (isDemoModeClient()) {
+      applyState();
+      return;
+    }
+    if (t.length === 0 && e.length === 0) return;
+    setTemplates((prev) => [...prev, ...t].sort((a, b) => a.sort_order - b.sort_order));
+    setExercises((prev) => [...prev, ...e]);
+    router.refresh();
+  };
+
+  const openPlanDay = (templateId: string | null) => {
+    if (templateId && !activeSession) setSessionPlanTplId(templateId);
+    setTab("hoy");
+  };
+
   const tabs: { id: TabId; label: string }[] = [
+    { id: "plan", label: "Plan 5 días" },
     { id: "hoy", label: "Rutina hoy" },
     { id: "plantillas", label: "Plantillas" },
     { id: "historial", label: "Historial" },
@@ -476,6 +526,17 @@ export function GimnasioTabs({
           </LcButton>
         ))}
       </div>
+
+      {tab === "plan" && (
+        <PlanSemanal
+          templates={templates}
+          exercises={exercises}
+          sets={sets}
+          weekday={weekday}
+          onInstalled={onPlanInstalled}
+          onOpenDay={openPlanDay}
+        />
+      )}
 
       {tab === "hoy" && (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -567,9 +628,30 @@ export function GimnasioTabs({
                     type="button"
                     variant="ghost"
                     size="sm"
+                    aria-label="Restar 15 segundos al descanso"
+                    onClick={() => setRestLeft((s) => Math.max(1, s - 15))}
+                  >
+                    −15s
+                  </LcButton>
+                  <LcButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setRestLeft(0)}
                   >
                     Saltar descanso
+                  </LcButton>
+                  <LcButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Sumar 15 segundos al descanso"
+                    onClick={() => {
+                      setRestLeft((s) => s + 15);
+                      setRestTotal((t) => t + 15);
+                    }}
+                  >
+                    +15s
                   </LcButton>
                 </div>
               </>
@@ -617,6 +699,44 @@ export function GimnasioTabs({
                 </p>
               )}
             </div>
+            {selectedPlan ? (
+              <div className="rounded-xl border border-gym/40 bg-gym/5 px-3 py-2 space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono">
+                    Objetivo: {selectedPlan.sets}×{selectedPlan.repMin}–{selectedPlan.repMax} · RIR{" "}
+                    {selectedPlan.rir}
+                  </span>
+                  {activeSession ? (
+                    <span className="font-mono text-gym">
+                      serie {Math.min(doneSetsSelected + 1, selectedPlan.sets)}/{selectedPlan.sets}
+                      {doneSetsSelected >= selectedPlan.sets ? " ✓" : ""}
+                    </span>
+                  ) : null}
+                </div>
+                {selectedHint ? <p>{selectedHint.text}</p> : null}
+                {selectedHint && selectedHint.kind !== "nuevo" ? (
+                  <button
+                    type="button"
+                    className="underline underline-offset-2"
+                    onClick={() => {
+                      setReps(selectedHint.reps);
+                      if (selectedHint.weight != null) setWeight(selectedHint.weight);
+                    }}
+                  >
+                    Usar sugerencia ({selectedHint.reps} reps
+                    {selectedHint.weight != null ? ` · ${selectedHint.weight} kg` : ""})
+                  </button>
+                ) : null}
+                <details>
+                  <summary className="cursor-pointer text-muted-foreground">Técnica</summary>
+                  <ul className="mt-1 space-y-0.5 list-disc pl-4">
+                    {selectedPlan.cues.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
+            ) : null}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Reps</Label>
