@@ -426,3 +426,35 @@ input[type="range"].lc-range {
     transform: none !important;
   }
 }
+/* Gimnasio: mapa muscular y tempo */
+@keyframes lc-muscle-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.lc-muscle-pulse {
+  animation: lc-muscle-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes lc-tempo-dot {
+  from {
+    left: 0%;
+  }
+  to {
+    left: calc(100% - 0.5rem);
+  }
+}
+
+.lc-tempo-dot {
+  animation-name: lc-tempo-dot;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-muscle-pulse,
+  .lc-tempo-dot {
+    animation: none;
+  }
+}
