@@ -1,29 +1,64 @@
 # LuCare
 
-Super app personal de salud y organización (Joshua). Stack: **Next.js 16** (App Router + `proxy.ts`), **TypeScript**, **Tailwind v4**, **shadcn/ui**, **Lucide**, **Supabase** (Auth, Postgres + RLS), **PWA** con Serwist. Interfaz en español (Ecuador, `America/Guayaquil`).
+Super app personal de salud y organización: junta en un solo lugar el gimnasio, las pastillas y citas, el sueño, los hábitos y el ánimo del día, para no depender de varias apps sueltas.
 
-Sistema de diseño **Instrumento vivo v3** (IBM Plex Sans/Mono, Doto, vidrio, sombras 1–4, rojo de señal `#C51E2A`). Referencia: `docs/lucare-v3.html`.
+[![Demo en vivo](https://img.shields.io/badge/Demo-en%20vivo-2ea44f?style=for-the-badge)](https://lucare.vercel.app) &nbsp; [lucare.vercel.app](https://lucare.vercel.app) (la demo en vivo **pide iniciar sesión**; abajo está cómo verla en modo demo, sin cuenta)
 
-## Alcance actual (Fase 0–3)
+<table>
+  <tr>
+    <td><img src="docs/capturas/hoy-escritorio.png" alt="Panel Hoy en escritorio" width="420"></td>
+    <td><img src="docs/capturas/gimnasio-plan-escritorio.png" alt="Gimnasio: plan de 5 días en escritorio" width="420"></td>
+    <td><img src="docs/capturas/hoy-movil.png" alt="Panel Hoy en el celular" width="170"></td>
+  </tr>
+  <tr>
+    <td align="center">Hoy (escritorio)</td>
+    <td align="center">Gimnasio: plan de 5 días</td>
+    <td align="center">Hoy (celular)</td>
+  </tr>
+</table>
 
-- Layout **PC** (sidebar) y **móvil** (4 pestañas + hoja «Más»)
-- Auth Supabase (magic link + correo/contraseña) + **modo demo** explícito por flag
-- Panel **Hoy** personalizable (orden/visibilidad; persiste en demo local y en `dashboard_widgets` con Supabase)
-- **Cuidado**: rutinas, medicamentos, citas (CRUD con ventanas de recordatorio)
-- **Gimnasio** (`/gimnasio`): plantillas por día, sesión en vivo, temporizador de descanso, estadísticas (recharts)
-- **Cuerpo**: medidas y fotos de progreso (bucket `progress-photos` con URLs firmadas en producción)
-- **Sueño y hábitos**: registro de sueño, hábitos con racha (chip ámbar solo en rachas)
-- **Mente**: ánimo, journal breve, respiración 4-4-4
-- **Cuidado personal**: rutinas con ventana de alarma
-- Recordatorios Web Push, integraciones Google/Notion (stubs), migraciones Supabase con RLS
-- PWA: `public/manifest.json`, iconos `public/icons/`, Serwist
+<sub>Capturas tomadas en modo demo, con datos de ejemplo. Hay más en [docs/capturas](docs/capturas), por ejemplo [Gimnasio en el celular](docs/capturas/gimnasio-plan-movil.png).</sub>
 
-**Fuera de alcance:** Nutrición, OAuth real en producción, aplicar migraciones a un proyecto remoto desde este repo.
+## Stack
 
-## Requisitos
+Next.js 16 (App Router), TypeScript, Tailwind v4, shadcn/ui, Lucide, Supabase (Auth y Postgres con RLS) y PWA con Serwist. Interfaz en español (Ecuador, zona `America/Guayaquil`). Se despliega en Vercel.
 
-- Node.js 20+
-- npm
+## Qué incluye
+
+- **Hoy:** panel diario que se puede personalizar (orden y visibilidad de los bloques).
+- **Gimnasio:** plan de 5 días, plantillas por día, sesión en vivo con temporizador de descanso y estadísticas.
+- **Cuidado:** rutinas, medicamentos y citas con recordatorios.
+- **Cuerpo:** medidas y fotos de progreso.
+- **Sueño y hábitos:** registro de sueño y hábitos con racha.
+- **Mente:** ánimo, journal breve y respiración 4-4-4.
+- **Agenda y ajustes:** calendario, recordatorios Web Push y vistas para escritorio y celular.
+- **PWA:** se puede instalar en el celular.
+
+## Cómo correrlo (modo demo, sin Supabase)
+
+Necesitas Node.js 20 o más y npm.
+
+```bash
+git clone https://github.com/Scorpwik/lucare.git
+cd lucare
+npm install
+cp .env.example .env.local
+# En .env.local deja estas dos líneas en true:
+# LUCARE_DEMO_MODE=true
+# NEXT_PUBLIC_LUCARE_DEMO_MODE=true
+npm run dev -- --port 4321 --hostname 127.0.0.1
+```
+
+1. Abre `http://127.0.0.1:4321/login` y pulsa **Entrar en modo demo**.
+2. Explora **Hoy**, **Gimnasio**, **Cuidado**, **Mente**, **Agenda** y **Ajustes**.
+
+En modo demo los datos son de ejemplo y no se conectan a ninguna base. Las capturas de este README salen de ahí.
+
+## Autor
+
+Proyecto personal de **Joshua Lozada** (estudiante de Diseño de Medios Interactivos, USFQ).
+
+---
 
 ## Variables de entorno
 
@@ -45,20 +80,6 @@ Para **deploy en Vercel** con datos reales:
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 - VAPID (opcional hasta activar push)
 
-## Desarrollo local (modo demo)
-
-```bash
-cp .env.example .env.local
-# LUCARE_DEMO_MODE=true
-# NEXT_PUBLIC_LUCARE_DEMO_MODE=true
-
-npm install
-npm run dev -- --port 4321 --hostname 127.0.0.1
-```
-
-1. Abre `http://127.0.0.1:4321/login` → **Entrar en modo demo**
-2. Explora **Hoy**, **Gimnasio**, **Cuidado**, módulos mentales/cuerpo, **Agenda**, **Ajustes**
-
 ## Supabase local (opcional)
 
 ```bash
@@ -71,8 +92,6 @@ Migraciones relevantes:
 - `20261120175435_lucare_phase0_phase1.sql` — núcleo Fase 0–1
 - `20261120182818_lucare_phase2_phase3.sql` — gimnasio, cuerpo, sueño/hábitos, mente, cuidado personal
 - `20261120201802_lucare_advisor_function_hardening.sql` — `search_path` fijo y permisos en `handle_new_user`
-
-**No** ejecutar `db push` contra producción desde el agente; aplicar manualmente en el dashboard Supabase.
 
 ## Scripts
 
@@ -103,6 +122,19 @@ node scripts/generate-pwa-icons.mjs   # requiere sharp (dev)
 ## Despliegue (Vercel)
 
 Conecta el repo, define las variables anteriores y despliega. No expongas `SUPABASE_SERVICE_ROLE_KEY` en variables `NEXT_PUBLIC_*`.
+
+---
+
+*LuCare — en honor a Lucas.*
+
+## Notas de desarrollo
+
+Notas internas del proyecto, por si alguien más lo retoma.
+
+- Sistema de diseño **Instrumento vivo v3** (IBM Plex Sans/Mono, Doto, vidrio, sombras 1–4, rojo de señal `#C51E2A`). Referencia: `docs/lucare-v3.html`.
+- Alcance actual (Fases 0–3): layout PC (sidebar) y móvil (4 pestañas y hoja «Más»), auth con Supabase (magic link y correo/contraseña) más modo demo por flag, y migraciones con RLS. Integraciones Google/Notion: solo stubs.
+- Fuera de alcance por ahora: Nutrición, OAuth real en producción y aplicar migraciones a un proyecto remoto desde este repo.
+- **No** ejecutar `db push` contra producción desde el agente; las migraciones se aplican a mano en el dashboard de Supabase.
 
 ---
 
