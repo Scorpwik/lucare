@@ -2,7 +2,7 @@
 
 Super app personal de salud y organización: junta en un solo lugar el gimnasio, las pastillas y citas, el sueño, los hábitos y el ánimo del día, para no depender de varias apps sueltas.
 
-[![Demo en vivo](https://img.shields.io/badge/Demo-en%20vivo-2ea44f?style=for-the-badge)](https://lucare.vercel.app) &nbsp; [lucare.vercel.app](https://lucare.vercel.app) (la demo en vivo **pide iniciar sesión**; abajo está cómo verla en modo demo, sin cuenta)
+[![Demo en vivo](https://img.shields.io/badge/Demo-en%20vivo-2ea44f?style=for-the-badge)](https://lucare.vercel.app) &nbsp; [lucare.vercel.app](https://lucare.vercel.app) (entra con la [cuenta de prueba](#probar-la-demo); abajo también está cómo verla en modo demo local, sin cuenta)
 
 <table>
   <tr>
@@ -18,6 +18,18 @@ Super app personal de salud y organización: junta en un solo lugar el gimnasio,
 </table>
 
 <sub>Capturas tomadas en modo demo, con datos de ejemplo. Hay más en [docs/capturas](docs/capturas), por ejemplo [Gimnasio en el celular](docs/capturas/gimnasio-plan-movil.png).</sub>
+
+## Probar la demo
+
+Entra a la [demo en vivo](https://lucare.vercel.app/login) con la cuenta de prueba pública:
+
+| Correo | Contraseña |
+| --- | --- |
+| `demo@lucare.example` | `LucareDemo2026!` |
+
+La cuenta trae datos de ejemplo: un plan de gimnasio de 5 días con sesiones de las últimas semanas, registro de sueño, hábitos con racha, medicamentos y citas, ánimo y journal. Puedes crear, editar y borrar lo que quieras dentro de esa cuenta. Cada cuenta solo ve sus propios datos, así que la cuenta de prueba no ve los de nadie más.
+
+La cuenta de prueba no permite cambiar su contraseña ni su correo. Si los datos de ejemplo se desordenan, se restauran con el script de reinicio del proyecto.
 
 ## Stack
 
